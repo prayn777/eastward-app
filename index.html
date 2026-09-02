@@ -94,6 +94,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .mini-card-badge{font-size:10px;padding:1px 5px;border-radius:3px;display:inline-block}
 .mini-card-edit{font-size:10px;color:var(--text3);margin-top:5px;text-align:right;cursor:pointer}
 .mini-card-hint{font-size:9px;color:var(--text3);margin-top:3px;text-align:right}
+.mini-card-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:5px}
+.mini-card-row .mini-card-edit{margin-top:0}
+.mini-card-icon-btn{font-size:12px;cursor:pointer}
 
 /* FULL CARD (phase 2) */
 .stage-group2{margin-bottom:12px}
@@ -938,9 +941,10 @@ function renderMiniCard(c,phaseId){
     ${badge}
     ${materialHtml}
     ${siteDateHtml}
-    <div class="mini-card-edit" onclick="openEdit('${c.id}')">✏️ 編輯</div>
-    <div class="mini-card-edit" onclick="openCaseDetail('${c.id}')">📋 案件資料</div>
-    <div class="mini-card-hint">⠿ 長按拖曳</div>
+    <div class="mini-card-row">
+      <span class="mini-card-icon-btn" onclick="openEdit('${c.id}')">✏️</span>
+      <span class="mini-card-edit" onclick="openCaseDetail('${c.id}')">📋 案件資料</span>
+    </div>
   </div>`;
 }
 

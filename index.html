@@ -955,12 +955,12 @@ function fullDrop(e,zone){e.preventDefault();zone.classList.remove('drag-over');
 function bindImgsAndDrag(){bindImgThumbs();bindFullDrag();}
 
 // ── CASE DETAIL (案件詳細資料) ───────────────────────────────
-let currentCaseId=null,caseFeedType='discussion',casePhotoTab='equipment',cdPendingPhotoCategory='equipment',cdCurrentPhotoUrls=[];
+let currentCaseId=null,caseFeedType='discussion',casePhotoTab='style',cdPendingPhotoCategory='equipment',cdCurrentPhotoUrls=[];
 
 function cdViewPhoto(idx){viewImageArr(cdCurrentPhotoUrls,idx);}
 
 function openCaseDetail(id){
-  currentCaseId=id;caseFeedType='discussion';casePhotoTab='equipment';
+  currentCaseId=id;caseFeedType='discussion';casePhotoTab='style';
   const c=cards.find(x=>x.id===id);
   document.getElementById('case-modal-title').innerHTML=`案件詳細資料：${c?c.name:''} <button class="modal-x" onclick="closeModal('modal-case')">×</button>`;
   openModal('modal-case');

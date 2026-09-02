@@ -234,6 +234,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .cd-feed-input input{flex:1;border:1px solid var(--border);border-radius:16px;padding:8px 12px;font-size:12.5px;font-family:var(--font)}
 .cd-feed-input button{background:var(--blue);color:#fff;border:none;border-radius:16px;padding:0 16px;font-size:12.5px;cursor:pointer}
 .cd-day-badge{color:var(--red);font-weight:700;font-size:11.5px;margin-left:6px}
+.mycase-row{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.mycase-name{font-size:14px;font-weight:700;color:var(--text)}
+.mycase-stage{font-size:11.5px;color:var(--text2);background:var(--bg);border-radius:10px;padding:3px 9px}
 </style>
 </head>
 <body>
@@ -267,10 +270,12 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         <h1>向東車庫 <span>EASTWARD</span><span class="sync-dot" id="sync-dot"></span></h1>
         <p>FOOD TRUCK · INTERIOR DESIGN</p>
       </div>
+      <div id="preview-toggle-btn" onclick="toggleDesignerPreview()" style="display:none;font-size:10.5px;color:#fff;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.3);border-radius:12px;padding:4px 9px;margin-right:8px;cursor:pointer;white-space:nowrap">🕶️ 預覽設計師視角</div>
       <div class="user-av" id="user-av" onclick="signOut()">?</div>
     </div>
   </div>
 
+  <div id="page-mycases" class="page"></div>
   <div id="page-schedule" class="page active"><div class="spinner"></div></div>
   <div id="page-todo" class="page"></div>
   <div id="page-logs" class="page"></div>
@@ -303,11 +308,12 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
   </div>
 
-  <nav class="nav">
-    <button class="active" onclick="switchPage('schedule',this)"><span style="font-size:18px">📋</span>工作排程</button>
-    <button onclick="switchPage('todo',this)"><span style="font-size:18px">✅</span>待辦採購</button>
-    <button onclick="switchPage('goals',this)"><span style="font-size:18px">🎯</span>目標假勤</button>
-    <button onclick="switchPage('logs',this)"><span style="font-size:18px">📝</span>編輯紀錄</button>
+  <nav class="nav" id="main-nav">
+    <button class="active" data-role="admin" onclick="switchPage('schedule',this)"><span style="font-size:18px">📋</span>工作排程</button>
+    <button data-role="admin" onclick="switchPage('todo',this)"><span style="font-size:18px">✅</span>待辦採購</button>
+    <button data-role="admin" onclick="switchPage('goals',this)"><span style="font-size:18px">🎯</span>目標假勤</button>
+    <button data-role="admin" onclick="switchPage('logs',this)"><span style="font-size:18px">📝</span>編輯紀錄</button>
+    <button data-role="designer" style="display:none" onclick="switchPage('mycases',this)"><span style="font-size:18px">📋</span>案件</button>
   </nav>
 </div>
 
@@ -517,6 +523,75 @@ function showApp(){
   if(currentUser?.user_metadata?.avatar_url)av.innerHTML=`<img src="${currentUser.user_metadata.avatar_url}">`;
   else av.textContent=(currentUser?.user_metadata?.full_name||currentUser?.email||'?').charAt(0).toUpperCase();
   loadCards();loadLogos();subscribeRealtime();
+  loadUserRole();
+}
+
+// ── ROLE / 設計師視角 ────────────────────────────────────────
+let currentUserRole='admin',previewingDesigner=false,firstDesignerEmail=null;
+
+async function loadUserRole(){
+  try{
+    const{data}=await sb.from('profiles').select('email,role').eq('email',currentUser.email).limit(1);
+    currentUserRole=(data&&data[0]&&data[0].role)?data[0].role:'admin';
+  }catch(e){console.warn('loadUserRole error:',e);currentUserRole='admin';}
+  if(currentUserRole==='admin'){
+    try{
+      const{data:d2}=await sb.from('profiles').select('email').eq('role','designer').limit(1);
+      firstDesignerEmail=(d2&&d2[0])?d2[0].email:null;
+    }catch(e){}
+    document.getElementById('preview-toggle-btn').style.display=firstDesignerEmail?'block':'none';
+  }
+  applyRoleNav();
+}
+
+function toggleDesignerPreview(){
+  previewingDesigner=!previewingDesigner;
+  document.getElementById('preview-toggle-btn').textContent=previewingDesigner?'↩ 返回管理者視角':'🕶️ 預覽設計師視角';
+  applyRoleNav();
+}
+
+function applyRoleNav(){
+  const asDesigner=currentUserRole==='designer'||previewingDesigner;
+  document.querySelectorAll('.nav button[data-role="admin"]').forEach(b=>b.style.display=asDesigner?'none':'');
+  const dBtn=document.querySelector('.nav button[data-role="designer"]');
+  dBtn.style.display=asDesigner?'':'none';
+  if(asDesigner){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-mycases').classList.add('active');
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    dBtn.classList.add('active');
+    renderMyCases();
+  } else {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-schedule').classList.add('active');
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelector('.nav button[data-role="admin"]').classList.add('active');
+  }
+}
+
+function renderMyCases(){
+  const el=document.getElementById('page-mycases');
+  const email=currentUserRole==='designer'?currentUser.email:firstDesignerEmail;
+  const mine=cards.filter(c=>c.assigned_to===email);
+  const inProgress=mine.filter(c=>c.stage!=='已結案');
+  const done=mine.filter(c=>c.stage==='已結案');
+  const rowHtml=c=>{
+    let dayBadge='';
+    if(c.draw_fee_date){
+      const df=daysSince(c.draw_fee_date);
+      if(df!==null)dayBadge=`<span class="cd-day-badge">${df<0?Math.abs(df)+'天':df===0?'今天':df+'天'}</span>`;
+    }
+    return `<div class="mycase-row" onclick="openCaseDetail('${c.id}')">
+      <div class="mycase-name">${c.name}${dayBadge}</div>
+      <div class="mycase-stage">${c.stage||''}</div>
+    </div>`;
+  };
+  el.innerHTML=`
+    <div style="padding:14px 16px 4px;font-size:14px;font-weight:700;color:var(--blue-dark)">進行中（${inProgress.length}）</div>
+    <div style="padding:0 16px">${inProgress.length?inProgress.map(rowHtml).join(''):'<div style="font-size:12px;color:var(--text3);padding:14px 0">目前沒有指派中的案件</div>'}</div>
+    <div style="padding:18px 16px 4px;font-size:14px;font-weight:700;color:var(--blue-dark)">已完成（${done.length}）</div>
+    <div style="padding:0 16px 20px">${done.length?done.map(rowHtml).join(''):'<div style="font-size:12px;color:var(--text3);padding:14px 0">尚無已完成案件</div>'}</div>
+  `;
 }
 
 // ── REALTIME ─────────────────────────────────────────────────
@@ -1007,6 +1082,7 @@ async function renderCaseDetail(){
         <div class="cd-field"><label>車款</label><input value="${detail.car_model||''}" onchange="cdSaveField('car_model',this.value)"></div>
         <div class="cd-field"><label>業主身高</label><input value="${detail.owner_height||''}" onchange="cdSaveField('owner_height',this.value)"></div>
         <div class="cd-field" style="grid-column:1/-1"><label>服務地區</label><input value="${detail.region||''}" onchange="cdSaveField('region',this.value)"></div>
+        <div class="cd-field" style="grid-column:1/-1"><label>指派設計師（Email，空白＝不指派）</label><input value="${c.assigned_to||''}" placeholder="例：daisyluo.yc@gmail.com" onchange="cdSaveAssignee(this.value)"></div>
       </div>
     </div>
     <div class="cd-section">
@@ -1035,6 +1111,14 @@ async function renderCaseDetail(){
     </div>
     <button class="save-btn" onclick="closeModal('modal-case')">儲存並關閉</button>
   `;
+}
+
+async function cdSaveAssignee(email){
+  const val=email.trim()||null;
+  const{error}=await sb.from('cards').update({assigned_to:val}).eq('id',currentCaseId);
+  if(error){console.error(error);showToast('指派失敗：'+error.message);return;}
+  const c=cards.find(x=>x.id===currentCaseId);if(c)c.assigned_to=val;
+  showToast(val?'已指派':'已取消指派');
 }
 
 async function cdSaveField(field,value){
@@ -1679,6 +1763,7 @@ function switchPage(name,btn){
   if(name==='todo'){loadInventory().then(()=>renderTodo());}
   if(name==='logs')renderLogs();
   if(name==='goals')loadGoalsPage();
+  if(name==='mycases')renderMyCases();
 }
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200);}
 function shareCard(type){

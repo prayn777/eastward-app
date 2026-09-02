@@ -571,10 +571,7 @@ function applyRoleNav(){
 
 function renderMyCases(){
   const el=document.getElementById('page-mycases');
-  const email=currentUserRole==='designer'?currentUser.email:firstDesignerEmail;
-  const mine=cards.filter(c=>c.assigned_to===email);
-  const inProgress=mine.filter(c=>c.stage!=='已結案');
-  const done=mine.filter(c=>c.stage==='已結案');
+  const mine=cards.filter(c=>c.stage==='待繪圖');
   const rowHtml=c=>{
     let dayBadge='';
     if(c.draw_fee_date){
@@ -583,14 +580,12 @@ function renderMyCases(){
     }
     return `<div class="mycase-row" onclick="openCaseDetail('${c.id}')">
       <div class="mycase-name">${c.name}${dayBadge}</div>
-      <div class="mycase-stage">${c.stage||''}</div>
+      <div class="mycase-stage">待繪圖</div>
     </div>`;
   };
   el.innerHTML=`
-    <div style="padding:14px 16px 4px;font-size:14px;font-weight:700;color:var(--blue-dark)">進行中（${inProgress.length}）</div>
-    <div style="padding:0 16px">${inProgress.length?inProgress.map(rowHtml).join(''):'<div style="font-size:12px;color:var(--text3);padding:14px 0">目前沒有指派中的案件</div>'}</div>
-    <div style="padding:18px 16px 4px;font-size:14px;font-weight:700;color:var(--blue-dark)">已完成（${done.length}）</div>
-    <div style="padding:0 16px 20px">${done.length?done.map(rowHtml).join(''):'<div style="font-size:12px;color:var(--text3);padding:14px 0">尚無已完成案件</div>'}</div>
+    <div style="padding:14px 16px 4px;font-size:14px;font-weight:700;color:var(--blue-dark)">待繪圖（${mine.length}）</div>
+    <div style="padding:0 16px 20px">${mine.length?mine.map(rowHtml).join(''):'<div style="font-size:12px;color:var(--text3);padding:14px 0">目前沒有待繪圖的案件</div>'}</div>
   `;
 }
 
@@ -1082,7 +1077,6 @@ async function renderCaseDetail(){
         <div class="cd-field"><label>車款</label><input value="${detail.car_model||''}" onchange="cdSaveField('car_model',this.value)"></div>
         <div class="cd-field"><label>業主身高</label><input value="${detail.owner_height||''}" onchange="cdSaveField('owner_height',this.value)"></div>
         <div class="cd-field" style="grid-column:1/-1"><label>服務地區</label><input value="${detail.region||''}" onchange="cdSaveField('region',this.value)"></div>
-        <div class="cd-field" style="grid-column:1/-1"><label>指派設計師（Email，空白＝不指派）</label><input value="${c.assigned_to||''}" placeholder="例：daisyluo.yc@gmail.com" onchange="cdSaveAssignee(this.value)"></div>
       </div>
     </div>
     <div class="cd-section">
@@ -1111,14 +1105,6 @@ async function renderCaseDetail(){
     </div>
     <button class="save-btn" onclick="closeModal('modal-case')">儲存並關閉</button>
   `;
-}
-
-async function cdSaveAssignee(email){
-  const val=email.trim()||null;
-  const{error}=await sb.from('cards').update({assigned_to:val}).eq('id',currentCaseId);
-  if(error){console.error(error);showToast('指派失敗：'+error.message);return;}
-  const c=cards.find(x=>x.id===currentCaseId);if(c)c.assigned_to=val;
-  showToast(val?'已指派':'已取消指派');
 }
 
 async function cdSaveField(field,value){

@@ -289,7 +289,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div id="goal-progress-area"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px;margin-bottom:12px" id="goal-tiers"></div>
       <div id="goal-months-area"></div>
-      <button class="add-btn" onclick="openRevenueModal()">＋ 新增成交金額</button>
+      <div id="goal-add-btn-area"></div>
     </div>
     <div class="goal-card" style="margin-top:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -1916,6 +1916,7 @@ const TIERS=[
 ];
 const PERIOD_MONTHS=[[1,2,3,4],[5,6,7,8],[9,10,11,12]];
 let revenueEntries=[];
+let viewingPeriodIndex=null;
 let leaveRecords=[];
 let leaveQuotas=[];
 let currentStaff='蔡頭';
@@ -1926,9 +1927,40 @@ function getCurrentPeriod(){
   return PERIOD_MONTHS.find(p=>p.includes(m))||PERIOD_MONTHS[0];
 }
 
-function getPeriodLabel(period){
-  const y=new Date().getFullYear();
+function getCurrentPeriodIndex(){
+  const m=new Date().getMonth()+1;
+  return PERIOD_MONTHS.findIndex(p=>p.includes(m));
+}
+
+// 回傳目前「檢視中」的期別資訊 {period, year, idx, isLatest}
+function getViewingPeriodInfo(){
+  const now=new Date();
+  const nowY=now.getFullYear();
+  const nowIdx=getCurrentPeriodIndex();
+  // 每年3期，換算成全域序號（2026年第0期 = 序號0基準）
+  const BASE_YEAR=2026;
+  const currentSeq=(nowY-BASE_YEAR)*3+nowIdx;
+  if(viewingPeriodIndex===null) viewingPeriodIndex=currentSeq;
+  // 序號轉回 {year, periodIdx}
+  const totalPeriods=Math.max(viewingPeriodIndex,0);
+  const y=BASE_YEAR+Math.floor(totalPeriods/3);
+  const idx=totalPeriods%3;
+  return {period:PERIOD_MONTHS[idx], year:y, idx:totalPeriods, isLatest:(totalPeriods===currentSeq), isEarliest:(totalPeriods===0)};
+}
+
+function getPeriodLabel(period, year){
+  const y=year||new Date().getFullYear();
   return `${y}年 ${period[0]}月－${period[period.length-1]}月 結算期`;
+}
+
+function shiftPeriod(delta){
+  if(viewingPeriodIndex===null) viewingPeriodIndex=getCurrentPeriodIndex();
+  const now=new Date();
+  const BASE_YEAR=2026;
+  const nowIdx=getCurrentPeriodIndex();
+  const currentSeq=(now.getFullYear()-BASE_YEAR)*3+nowIdx;
+  viewingPeriodIndex=Math.max(0,Math.min(currentSeq,viewingPeriodIndex+delta));
+  renderGoals();
 }
 
 async function loadGoalsPage(){
@@ -1964,12 +1996,11 @@ function renderStaffButtons(){
 }
 
 function renderGoals(){
-  const period=getCurrentPeriod();
-  const y=new Date().getFullYear();
-  // Filter entries in current period
+  const {period, year, isLatest, isEarliest}=getViewingPeriodInfo();
+  // Filter entries in viewing period
   const periodEntries=revenueEntries.filter(e=>{
     const d=new Date(e.entry_date);
-    return d.getFullYear()===y && period.includes(d.getMonth()+1);
+    return d.getFullYear()===year && period.includes(d.getMonth()+1);
   });
   const total=periodEntries.reduce((s,e)=>s+Number(e.amount),0);
   const maxGoal=3400000;
@@ -1978,7 +2009,13 @@ function renderGoals(){
   const curTier=TIERS.slice().reverse().find(t=>total>=t.min)||TIERS[0];
   const nextTier=TIERS.find(t=>t.min>total);
 
-  document.getElementById('goal-period-label').textContent=getPeriodLabel(period);
+  // 期別切換器
+  document.getElementById('goal-period-label').innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <button onclick="shiftPeriod(-1)" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text2);padding:0 4px;opacity:${isEarliest?'0.25':'1'}" ${isEarliest?'disabled':''}>‹</button>
+      <span style="font-size:12px;color:var(--text2);font-weight:500">${getPeriodLabel(period,year)}${isLatest?' （本期）':' 〔歷史〕'}</span>
+      <button onclick="shiftPeriod(1)" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text2);padding:0 4px;opacity:${isLatest?'0.25':'1'}" ${isLatest?'disabled':''}>›</button>
+    </div>`;
 
   // Progress bar
   document.getElementById('goal-progress-area').innerHTML=`
@@ -2004,7 +2041,7 @@ function renderGoals(){
     const m=new Date(e.entry_date).getMonth()+1;
     if(byMonth[m])byMonth[m].push(e);
   });
-  const curMonth=new Date().getMonth()+1;
+  const curMonth=isLatest?new Date().getMonth()+1:-1;
   document.getElementById('goal-months-area').innerHTML=period.map(m=>{
     const items=byMonth[m]||[];
     const mTotal=items.reduce((s,e)=>s+Number(e.amount),0);
@@ -2034,6 +2071,14 @@ function renderGoals(){
       </div>
     </div>`;
   }).join('');
+
+  // 新增按鈕：只在本期顯示
+  const addArea=document.getElementById('goal-add-btn-area');
+  if(addArea){
+    addArea.innerHTML=isLatest
+      ?`<button class="add-btn" onclick="openRevenueModal()">＋ 新增成交金額</button>`
+      :`<div style="font-size:11px;color:var(--text3);text-align:center;padding:8px 0">歷史期別，僅供查閱</div>`;
+  }
 }
 
 function openRevenueModal(){

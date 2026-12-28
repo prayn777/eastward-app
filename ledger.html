@@ -57,7 +57,7 @@ input,select,textarea{height:32px;border:1px solid var(--line);border-radius:6px
 .side .g{font-size:12px;color:#8fa4b1;margin:16px 10px 4px}
 .side button{display:flex;justify-content:space-between;width:100%;background:none;color:#dbe3e8;border:0;border-radius:6px;padding:6px 10px;text-align:left;cursor:pointer;font-size:14px}.side button:hover{background:#ffffff12}
 .side button[aria-current]{background:#ffffff22;color:#fff;font-weight:600}.side button span{color:#8fa4b1;font-size:12px}
-.side dl{margin:0 0 6px;padding:12px 10px 2px;border-top:1px solid #ffffff22;border-bottom:1px solid #ffffff22;display:grid;grid-template-columns:1fr 1fr}.side dd{font-size:15px!important}.side dt{font-size:12px;color:#8fa4b1}.side dd{margin:0 0 10px;color:#fff;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.side dl{margin:0;padding:12px 10px 2px;border-top:1px solid #ffffff22}.wal{padding:0 10px 10px;margin-bottom:6px;border-bottom:1px solid #ffffff22;font-size:13px}.wal div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:#c8d3da}.wal b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.wal .tt{border-top:1px solid #ffffff22;margin-top:4px;padding-top:6px}.side dd{font-size:15px!important}.side dt{font-size:12px;color:#8fa4b1}.side dd{margin:0 0 10px;color:#fff;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 main{padding:22px 28px 60px}
 .hd{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:34px}.hd h2{font-size:19px;margin:0 auto 0 0}
 .card{background:#fff;border:1px solid var(--line);border-radius:8px}.card+.card{margin-top:16px}
@@ -76,7 +76,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 #msg{background:var(--warn);color:var(--warnk);border-radius:6px;padding:9px 14px;margin-bottom:14px}
 #toast{position:fixed;z-index:60;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2933;color:#fff;border-radius:6px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center}#toast button{background:none;border:0;color:#f3c35a;cursor:pointer;height:28px}
 </style></head><body><div class="app">
-<nav class="side" aria-label="主選單"><h1>向東記帳</h1><div class="co">向東車庫有限公司</div><dl><div><dt id="kl">今年淨利</dt><dd id="kn">–</dd></div><div><dt>帳上餘額</dt><dd id="kb">–</dd></div></dl><div id="nav"></div></nav>
+<nav class="side" aria-label="主選單"><h1>向東記帳</h1><div class="co">向東車庫有限公司<br>統編 60496748</div><dl><div><dt id="kl">今年淨利</dt><dd id="kn">–</dd></div></dl><div class="wal" id="wal"></div><div id="nav"></div></nav>
 <main><div id="msg" role="status">讀取帳本中…</div>
 
 <style>
@@ -183,6 +183,7 @@ const BASE=[
 ['保險費','sel','公司團保、公司車保險','6100'],
 ['交際費','sel','送客戶的禮、捧場業主、開幕禮、市集','6110'],
 ['稅捐','sel','牌照稅、燃料稅、印花稅','6130'],
+['營業稅','sel','兩個月一次的營業稅（401 第 11 欄本期應實繳稅額）','6130-1'],
 ['職工福利','sel','尾牙、聚餐、飲料、員工旅遊、員工日常用品','6190'],
 ['開辦費','sel','公司設立的一次性費用','6215'],
 ['雜項購置','sel','單價不高的辦公、廠房用品和小家電','6250'],
@@ -211,13 +212,13 @@ const BASE=[
 ['存出保證金','bs','會退回的押金','1820'],
 ['應付退休金費用','bs','（文中舊用法）','214760'],
 ['其他應付款','bs','（員工個人負擔目前由公司負擔，記管-保險費）','2160'],
-['應付營業稅','bs','兩個月一次的營業稅','216100'],
+['應付營業稅','bs','（目前不用：營業收入記含稅，營業稅直接記費用「營業稅」）','216100'],
 ['業主(股東)往來','bs','股東借錢給公司、公司替股東付個人花費、分紅股息','2210'],
 ['股東往來-企業社','bs','替企業社還貸款、付企業社信用卡','2210-1'],
 ['代收款項','bs','替別人代收、之後要轉出的錢','2990'],
 ['資本','bs','股東投入的資本','3110'],
 ['資金移轉','np','玉山銀行和現金互轉、提領零用金','']];
-const ALIAS={'股東往來':'業主(股東)往來','稅捐-營業稅':'應付營業稅','薪資支出-員工自付保費':'其他應付款','代收代付':'代收款項','雜費':'管-雜費','貸款本金':'股東往來-企業社'};
+const ALIAS={'股東往來':'業主(股東)往來','稅捐-營業稅':'營業稅','薪資支出-員工自付保費':'其他應付款','代收代付':'代收款項','雜費':'管-雜費','貸款本金':'股東往來-企業社'};
 const SEC={rev:'營業收入',buy:'銷貨成本',raw:'原料成本',mfg:'製造費用',sel:'推銷費用',adm:'管理費用',non:'營業外收入及支出',bs:'資產負債',np:'資金移轉'};
 const INC=new Set(['營業收入','其他收入','其他收入-校正回歸','利息收入','租賃收入']);
 const F={bank:'玉山銀行',cash:'現金',card:'信用卡',owner:'股東先墊'};const FC={bank:'1110-1',cash:'1105'};
@@ -260,9 +261,12 @@ function projs(){const t={};for(const e of E)if(e.j&&PL.has(sec(e.c))){const x=t
 const HIDE=new Set(['machine','deliver']);const tl=()=>Object.entries(tbls).filter(x=>x[1]?.cols&&!HIDE.has(x[0])).sort((a,b)=>a[1].o-b[1].o),trs=t=>Object.entries(t.rows||{}).filter(x=>x[1]).sort((a,b)=>a[1].o-b[1].o);
 function nav(){const q=E.filter(e=>e.q).length,B=(id,n,c)=>`<button data-t="${id}"${(id===tab||id==='tbl:'+tid&&tab==='tbl')?' aria-current="page"':''}>${n}${c?`<span>${c}</span>`:''}</button>`;
 $('#nav').innerHTML='<div class="g">記帳</div>'+B('add','記一筆',drafts.length||'')+B('book','日記帳',q?q+' 待確認':'')+'<div class="g">報表</div>'+B('report','財務報表')+B('proj','專案收支')+B('fund','帳戶餘額')+'<div class="g">人事</div>'+B('pay','員工薪資')+'<div class="g">公司資料</div>'+tl().map(([k,t])=>B('tbl:'+k,esc(t.name))).join('')+'<div class="g">設定</div>'+B('set','科目與設定')}
-function head(){const b=bal();$('#kl').textContent=yr+' 年淨利';$('#kn').textContent=fmt(pl(yr+'-01',yr+'-12').net);$('#kb').textContent=fmt(b.bank+b.cash)}
+const tblBal=id=>{const t=tbls[id];if(!t?.bal)return null;let b=t.bal[2];for(const[,r]of trs(t))b+=(+r.c[t.bal[0]]||0)-(+r.c[t.bal[1]]||0);return b};
+function head(){const b=bal();$('#kl').textContent=yr+' 年淨利';$('#kn').textContent=fmt(pl(yr+'-01',yr+'-12').net);const W=[['現金',b.cash],['玉山銀行',b.bank],['中信（股東）',tblBal('ctbc'),'tbl:ctbc'],['中信（企業社）',tblBal('qyctbc'),'tbl:qyctbc']];if(b.card)W.push(['信用卡',b.card]);if(b.owner)W.push(['股東先墊',b.owner]);
+$('#wal').innerHTML=W.map(([n,v,g])=>`<div${g?` data-t="${g}" style="cursor:pointer"`:''}><span>${n}</span><b>${v==null?'–':fmt(v)}</b></div>`).join('')+`<div class="tt"><span>現金＋玉山</span><b>${fmt(b.cash+b.bank)}</b></div>`}
 function show(){$$('main>section').forEach(s=>s.hidden=s.id!==tab);nav();if(!ready)return;head();$('#welcome').hidden=!!E.length;({add:tpl,book,report,proj,fund,pay,tbl,set})[tab]();$('#pl').innerHTML=[...new Set(E.map(e=>e.j).filter(Boolean))].map(j=>`<option value="${esc(j)}">`).join('')}
 const go=t=>{if(t.startsWith('tbl:')){tid=t.slice(4);tn=300;$('#tq').value='';t='tbl'}tab=t;show();scrollTo(0,0)};
+$('#wal').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t)go(t)};
 $('#nav').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(t)go(t)};
 
 // 記一筆
@@ -275,7 +279,7 @@ const T=[
 ['勞保',/勞保/,()=>[blank({c:'管-保險費',m:'勞保費-公司負擔',q:'填繳款單「單位」加上「墊償基金」'}),blank({c:'管-保險費',m:'勞保費-員工個人負擔（公司負擔）',q:'填繳款單「個人」'})]],
 ['健保',/健保/,()=>[blank({c:'管-保險費',m:'健保費-公司負擔',a:prev(/健保費-公司負擔/,'管-保險費')}),blank({c:'管-保險費',m:'健保費-員工個人負擔（公司負擔）'})]],
 ['勞退',/勞退/,()=>[blank({c:'管-退休金',m:'勞退6%-公司提繳'})]],
-['營業稅（雙月）',/營業稅/,()=>[blank({c:'應付營業稅',m:'營業稅'}),blank({c:'勞務費',m:'三宏勞務費',q:'記帳費要跟營業稅分開；沒有就移除這筆'})],1],
+['營業稅（雙月）',/營業稅/,()=>[blank({c:'營業稅',m:'營業稅'}),blank({c:'勞務費',m:'三宏勞務費',q:'記帳費要跟營業稅分開；沒有就移除這筆'})],1],
 ['電費',/電費/,()=>[blank({c:'水電瓦斯費',m:'電費'})]],
 ['保全',/保全/,()=>[blank({c:'服務費',m:'中興保全',a:prev(/保全/,'服務費')})]],
 ['加油',null,()=>[blank({c:'交通費',m:'加油',f:'cash'})]]];
@@ -292,7 +296,7 @@ ${AC.filter(a=>a[1]!=='np').map(a=>(a[3]?a[3]+' ':'')+a[0]+'：'+(a[2]||SEC[a[1]
 付款帳戶 fund：bank 玉山銀行、cash 現金。看不出來時，轉帳、匯款、刷卡用 bank，其他用 cash。
 記帳規則：
 1. 金額記實際付出或收進的總額（含稅），不拆進項銷項稅。
-2. 營業稅繳款書（401）：記「應付營業稅」，摘要寫所屬月份，例「115年3-4月營業稅」。若跟三宏記帳費一起付，記帳費拆到「勞務費」。滯納金記「其他損失」。
+2. 營業稅繳款書（401）：記費用「營業稅」（營業收入是含稅記的，所以營業稅當費用扣），摘要寫所屬月份，例「115年3-4月營業稅」。若跟三宏記帳費一起付，記帳費拆到「勞務費」。滯納金記「其他損失」。
 3. 勞保繳款單：「單位」負擔加「工資墊償基金提繳費」記「管-保險費」；「個人」負擔也由公司負擔，同樣記「管-保險費」，摘要「勞保費-員工個人負擔」，分成兩筆。兩筆合計要等於應繳總金額。
 4. 健保繳款單：公司負擔記「管-保險費」，員工個人負擔公司也幫忙出，同樣記「管-保險費」，分成兩筆。單上沒分開時整筆記管-保險費並在 ask 說明。
 5. 勞退繳款單（雇主提繳）：記「管-退休金」。

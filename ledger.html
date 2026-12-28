@@ -93,7 +93,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 #pics{display:flex;gap:8px;flex-wrap:wrap}#pics button{width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:pointer;background:#fff}#pics img{width:100%;height:100%;object-fit:cover}
 .pad{padding:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input.c,select.c{width:100%;height:30px;border-color:transparent;background:transparent;border-radius:4px;padding:0 6px}input.c:hover,select.c:hover{border-color:var(--line)}input.c:focus,select.c:focus{border-color:#3b82c4;background:#fff}
-#dt td{padding:3px 4px}#dt tr.nt td{padding:0 10px 8px;font-size:12.5px;color:var(--mute);border-bottom:1px solid var(--line)}#dt tr.nt b{color:var(--warnk);font-weight:500}
+.dtool{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--head)}.dtool .mute{font-size:12.5px;margin-left:8px}#dt tr.on td{background:#eef4f9}#dt td{padding:3px 4px}#dt tr.nt td{padding:0 10px 8px;font-size:12.5px;color:var(--mute);border-bottom:1px solid var(--line)}#dt tr.nt b{color:var(--warnk);font-weight:500}
 #welcome{padding:16px 18px;display:flex;align-items:center;gap:16px;margin-bottom:16px;border-color:#c8922a;background:#fffaf0}#welcome p{margin:0 auto 0 0}
 </style>
 <section id="add"><div class="hd"><h2>記一筆</h2></div>
@@ -102,9 +102,9 @@ input.c,select.c{width:100%;height:30px;border-color:transparent;background:tran
 <textarea id="say" rows="3" placeholder="例：今天公司車加油 1005，現金付"></textarea><div id="pics" style="margin:8px 0"></div><input type="file" id="file" accept="image/*" multiple hidden>
 <div class="row"><button class="btn" id="pick">選單據圖片</button><button class="btn pri" id="ask">幫我判讀</button><button class="btn" id="stop" hidden>停止</button><button class="btn link" id="own">空白一筆，自己填</button></div></div></div>
 <div class="card"><div class="ct">這個月的固定帳</div><table class="t"><tbody id="tpl"></tbody></table></div></div>
-<div class="card" id="dbox" style="margin-top:16px" hidden><div class="ct">確認後存進帳本<span class="sp mute" id="dsum"></span></div>
+<div class="card" id="dbox" style="margin-top:16px"><div class="ct">自己填，或確認判讀結果<span class="sp mute" id="dsum"></span></div><div class="dtool"><button class="btn sm" data-op="add">增行</button><button class="btn sm" data-op="ins">插行</button><button class="btn sm" data-op="del">刪行</button><button class="btn sm" data-op="dup">行複製</button><span class="mute">先點一列再按插行、刪行或行複製。在最後一列的金額按 Enter 會自動增行。</span></div>
 <table class="t"><thead><tr><th style="width:150px">日期</th><th style="width:210px">科目</th><th>摘要</th><th style="width:150px">客戶／專案</th><th style="width:110px">帳戶</th><th style="width:100px">收付／轉到</th><th style="width:120px" class="n">金額</th><th style="width:40px"></th></tr></thead><tbody id="dt"></tbody></table>
-<div class="bar" style="border:0;border-top:1px solid var(--line)"><button class="btn pri" id="sall">存進帳本</button><button class="btn" id="clr">全部不要</button></div></div>
+<div class="bar" style="border:0;border-top:1px solid var(--line)"><button class="btn pri" id="sall">存進帳本</button><button class="btn" id="clr">全部清空</button></div></div>
 </section>
 
 <section id="book" hidden><div class="hd"><h2>日記帳</h2><span class="mute" id="cnt"></span></div><div class="card">
@@ -238,7 +238,7 @@ const ac=c=>AC.find(a=>a[0]===(ALIAS[c]||c));const sec=c=>(ac(c)||[,'sel'])[1],h
 const last=()=>{try{return localStorage.getItem('fund')||'bank'}catch{return'bank'}};
 const blank=(o={})=>({d:today(),c:'進貨',a:'',s:-1,f:last(),g:'',j:'',m:'',q:'',p:[],...o});
 const copy={rate_limited:'用量滿了，晚點再試，或自己填。',image_rejected:'這張圖讀不了，換一張清楚的。',invalid_json:'這次沒判讀成功，再按一次。',session_expired:'請重新登入 Claude。',nokey:'還沒設定 AI 金鑰，請先在公司 APP 的報價單 AI 判讀填一次。',nocredit:'Anthropic 額度用完了，請先儲值，或自己填。'};
-const accSel=(v,all)=>(all?'<option value="">全部科目</option>':'')+Object.entries(SEC).map(([k,n])=>`<optgroup label="${n}">`+AC.filter(a=>a[1]===k).map(a=>`<option value="${esc(a[0])}"${a[0]===cn(v)?' selected':''}>${a[3]?a[3]+'　':''}${esc(a[0])}</option>`).join('')+'</optgroup>').join('');
+const accSel=(v,all)=>(all?'<option value="">全部科目</option>':'')+Object.entries(SEC).map(([k,n])=>`<optgroup label="${n}">`+AC.filter(a=>a[1]===k).map(a=>`<option value="${esc(a[0])}"${a[0]===cn(v)?' selected':''}>${esc(a[0])}</option>`).join('')+'</optgroup>').join('');
 const funSel=(v,all)=>(all?'<option value="">全部帳戶</option>':'')+Object.entries(F).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
 const take=(e,el)=>{const k=el.dataset.k;if(!k)return;let v=el.value;if(k==='s')v=+v;if(k==='a')v=v.replace(/[^\d]/g,'');e[k]=v;if(k==='c'){e.s=INC.has(v)?1:v==='資金移轉'?0:sec(v)==='bs'?(e.s||-1):-1;if(v==='資金移轉'&&!e.g)e.g='card'}};
 const bad=e=>!/^\d{4}-\d\d-\d\d$/.test(e.d)?'日期沒填':!(+e.a>0)?'金額沒填':e.c==='資金移轉'&&e.f===(e.g||'card')?'轉出和轉入是同一個帳戶':'';
@@ -270,7 +270,7 @@ function projs(){const t={};for(const e of E)if(e.j&&PL.has(sec(e.c))){const x=t
 // 選單
 const HIDE=new Set(['machine','deliver']);const tl=()=>Object.entries(tbls).filter(x=>x[1]?.cols&&!HIDE.has(x[0])).sort((a,b)=>a[1].o-b[1].o),trs=t=>Object.entries(t.rows||{}).filter(x=>x[1]).sort((a,b)=>a[1].o-b[1].o);
 function nav(){const q=E.filter(e=>e.q).length,B=(id,n,c)=>`<button data-t="${id}"${(id===tab||id==='tbl:'+tid&&tab==='tbl')?' aria-current="page"':''}>${n}${c?`<span>${c}</span>`:''}</button>`;
-$('#nav').innerHTML='<div class="g">記帳</div>'+B('add','記一筆',drafts.length||'')+B('book','日記帳',q?q+' 待確認':'')+'<div class="g">報表</div>'+B('report','財務報表')+B('proj','專案收支')+B('fund','帳戶餘額')+'<div class="g">人事</div>'+B('pay','員工薪資')+'<div class="g">公司資料</div>'+tl().map(([k,t])=>B('tbl:'+k,esc(t.name))).join('')+'<div class="g">設定</div>'+B('set','科目與設定')}
+$('#nav').innerHTML='<div class="g">記帳</div>'+B('add','記一筆',drafts.filter(filled).length||'')+B('book','日記帳',q?q+' 待確認':'')+'<div class="g">報表</div>'+B('report','財務報表')+B('proj','專案收支')+B('fund','帳戶餘額')+'<div class="g">人事</div>'+B('pay','員工薪資')+'<div class="g">公司資料</div>'+tl().map(([k,t])=>B('tbl:'+k,esc(t.name))).join('')+'<div class="g">設定</div>'+B('set','科目與設定')}
 const tblBal=id=>{const t=tbls[id];if(!t?.bal)return null;let b=t.bal[2];for(const[,r]of trs(t))b+=(+r.c[t.bal[0]]||0)-(+r.c[t.bal[1]]||0);return b};
 function head(){const b=bal();$('#kl').textContent=yr+' 年淨利';$('#kn').textContent=fmt(pl(yr+'-01',yr+'-12').net);const W=[['現金',b.cash],['玉山銀行',b.bank],['中信（股東）',tblBal('ctbc'),'tbl:ctbc'],['中信（企業社）',tblBal('qyctbc'),'tbl:qyctbc']];if(b.card)W.push(['信用卡',b.card]);if(b.owner)W.push(['股東先墊',b.owner]);
 $('#wal').innerHTML=W.map(([n,v,g])=>`<div${g?` data-t="${g}" style="cursor:pointer"`:''}><span>${n}</span><b>${v==null?'–':fmt(v)}</b></div>`).join('')+`<div class="tt"><span>現金＋玉山</span><b>${fmt(b.cash+b.bank)}</b></div>`}
@@ -294,10 +294,11 @@ const T=[
 ['保全',/保全/,()=>[blank({c:'服務費',m:'中興保全',a:prev(/保全/,'服務費')})]],
 ['加油',null,()=>[blank({c:'交通費',m:'加油',f:'cash'})]]];
 function tpl(){const odd=(new Date().getMonth()+1)%2;$('#tpl').innerHTML=T.map((t,i)=>{const chk=t[1]&&(!t[3]||odd),ok=chk&&ME(t[1]);return `<tr><td>${t[0]}</td><td>${chk?(ok?'<span class="ok">已記</span>':'<span class="tag">還沒記</span>'):''}</td><td class="n"><button class="btn sm" data-n="${i}">加入</button></td></tr>`}).join('');drawD()}
-function drawD(){$('#dbox').hidden=!drafts.length;nav();if(!drafts.length)return;
+const filled=e=>!!(+e.a||(e.m||'').trim()||(e.j||'').trim()||e.pic?.length);let drow=0;
+function drawD(){if(!drafts.length)drafts.push(blank());if(drow>=drafts.length)drow=drafts.length-1;nav();
 $('#dt').innerHTML=drafts.map((e,i)=>{const mv=e.c==='資金移轉',x=dup(e),nt=[esc(hint(e.c)),e.q&&'<b>'+esc(e.q)+'</b>',x&&`<b>${esc(x.d.replace(/-/g,'/'))} 已有同科目同金額：${esc(x.m)}，可能重複</b>`].filter(Boolean).join('　');
-return `<tr data-i="${i}"><td><input class="c" type="date" data-k="d" value="${esc(e.d)}"></td><td><select class="c" data-k="c">${accSel(e.c)}</select></td><td><input class="c" data-k="m" value="${esc(e.m)}"></td><td><input class="c" data-k="j" list="pl" value="${esc(e.j)}"></td><td><select class="c" data-k="f">${funSel(e.f)}</select></td><td>${mv?`<select class="c" data-k="g">${funSel(e.g||'card')}</select>`:`<select class="c" data-k="s"><option value="-1"${e.s<0?' selected':''}>付出</option><option value="1"${e.s>0?' selected':''}>收進</option></select>`}</td><td><input class="c n" inputmode="numeric" data-k="a" value="${esc(e.a)}"></td><td><button class="btn link" data-x="${i}" aria-label="移除這筆">✕</button></td></tr><tr class="nt" data-i="${i}"><td></td><td colspan="7">${nt}</td></tr>`}).join('');sum()}
-const sum=()=>$('#dsum').textContent=`${drafts.length} 筆，合計 ${fmt(drafts.reduce((n,e)=>n+(+e.a||0),0))}`;
+return `<tr data-i="${i}"${i===drow?' class="on"':''}><td><input class="c" type="date" data-k="d" value="${esc(e.d)}"></td><td><select class="c" data-k="c">${accSel(e.c)}</select></td><td><input class="c" data-k="m" value="${esc(e.m)}"></td><td><input class="c" data-k="j" list="pl" value="${esc(e.j)}"></td><td><select class="c" data-k="f">${funSel(e.f)}</select></td><td>${mv?`<select class="c" data-k="g">${funSel(e.g||'card')}</select>`:`<select class="c" data-k="s"><option value="-1"${e.s<0?' selected':''}>付出</option><option value="1"${e.s>0?' selected':''}>收進</option></select>`}</td><td><input class="c n" inputmode="numeric" data-k="a" value="${esc(e.a)}"></td><td><button class="btn link" data-x="${i}" aria-label="移除這筆">✕</button></td></tr>${nt?`<tr class="nt${i===drow?' on':''}" data-i="${i}"><td></td><td colspan="7">${nt}</td></tr>`:''}`}).join('');sum()}
+const sum=()=>{const L=drafts.filter(filled),tin=L.filter(e=>e.c!=='資金移轉'&&e.s>0).reduce((n,e)=>n+(+e.a||0),0),tout=L.filter(e=>e.c!=='資金移轉'&&e.s<0).reduce((n,e)=>n+(+e.a||0),0);$('#dsum').textContent=L.length?`${L.length} 筆　收進合計 ${fmt(tin)}　付出合計 ${fmt(tout)}`:'還沒有填'};
 function drawP(){$('#pics').innerHTML=pics.map((p,i)=>`<button data-r="${i}" title="移除這張"><img src="${p.u}" alt="單據 ${i+1}"></button>`).join('');$('#pick').textContent=pics.length?'再加一張':'選單據圖片'}
 const RULES=()=>`你是台灣小公司「向東車庫有限公司」（餐車內裝改裝，製造業）的記帳助手。看使用者的文字和單據照片，拆成分錄。今天是 ${today()}。民國年 + 1911 = 西元年。
 這家公司用文中會計軟體，會計科目只能用下面這些（代號 名稱：什麼時候用）：
@@ -332,7 +333,7 @@ drafts=[...drafts,...es];$('#aim').textContent=String(r?.note||'')||(es.length?'
 catch(e){$('#aim').textContent=e?.code==='cancelled'?'':copy[e?.code]||(['not_granted','sampling_disabled','not_declared'].includes(e?.code)?'沒有取得使用 Claude 的許可，請重新整理後按允許。':'判讀失敗，再試一次或自己填。')}
 finally{$('#ask').disabled=false;$('#stop').hidden=true}}
 async function shrink(f){const u=URL.createObjectURL(f);try{const im=new Image;im.src=u;await im.decode();const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return{b,u:URL.createObjectURL(b)}}finally{URL.revokeObjectURL(u)}}
-async function storeDrafts(){const i=drafts.findIndex(bad);if(i>=0){say(`第 ${i+1} 筆${bad(drafts[i])}`);return}
+async function storeDrafts(){drafts=drafts.filter(filled);if(!drafts.length){drawD();say('還沒有填任何一筆');return}const i=drafts.findIndex(bad);if(i>=0){drawD();say(`第 ${i+1} 筆${bad(drafts[i])}`);return}
 const btn=$('#sall');btn.disabled=true;const list=drafts;let lost=false;const done=new Map;
 try{for(const e of list){const ids=[];for(const p of e.pic||[]){if(!done.has(p)){let id=null;try{id=assets?(await assets.upload(p.b)).id:null}catch{}done.set(p,id);if(!id)lost=true}if(done.get(p))ids.push(done.get(p))}e.p=ids}
 const rows=list.map(e=>[nid(),clean(e)]);await saveAll(rows);try{localStorage.setItem('fund',list[0].f)}catch{}
@@ -340,11 +341,19 @@ drafts=[];drawD();$('#aim').textContent='';show();say(`存好 ${rows.length} 筆
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){if(pics.length>=mx){$('#aim').textContent=`一次最多 ${mx} 張。`;break}try{pics.push(await shrink(f))}catch{$('#aim').textContent='這個檔案打不開，請用圖片檔。'}}drawP()};
 $('#pics').onclick=e=>{const b=e.target.closest('button');if(b){pics.splice(+b.dataset.r,1);drawP()}};
-$('#ask').onclick=ask;$('#stop').onclick=()=>ctl?.abort();$('#own').onclick=()=>{drafts.push(blank({pic:pics}));pics=[];drawP();drawD()};
+$('#ask').onclick=ask;$('#stop').onclick=()=>ctl?.abort();$('#own').onclick=()=>{let i=drafts.findIndex(e=>!filled(e));if(i<0){drafts.push(blank());i=drafts.length-1}if(pics.length){drafts[i].pic=pics;pics=[];drawP()}drow=i;drawD();$(`#dt tr[data-i="${i}"] [data-k="a"]`)?.focus()};
 $('#tpl').onclick=e=>{const b=e.target.closest('[data-n]');if(b){drafts.push(...T[+b.dataset.n][2]());drawD()}};
 $('#dt').addEventListener('input',e=>{const i=e.target.closest('tr')?.dataset.i;if(i!=null&&e.target.tagName==='INPUT'){take(drafts[+i],e.target);sum()}});
 $('#dt').addEventListener('change',e=>{const i=e.target.closest('tr')?.dataset.i;if(i==null)return;take(drafts[+i],e.target);if(['c','a','d'].includes(e.target.dataset.k))drawD()});
-$('#dt').onclick=e=>{const b=e.target.closest('[data-x]');if(b){drafts.splice(+b.dataset.x,1);drawD()}};
+$('#dt').onclick=e=>{const b=e.target.closest('[data-x]');if(b){drafts.splice(+b.dataset.x,1);drawD();return}const r=e.target.closest('tr[data-i]');if(r&&+r.dataset.i!==drow){drow=+r.dataset.i;$$('#dt tr').forEach(x=>x.classList.toggle('on',+x.dataset.i===drow))}};
+$('#dt').addEventListener('focusin',e=>{const r=e.target.closest('tr[data-i]');if(r&&+r.dataset.i!==drow){drow=+r.dataset.i;$$('#dt tr').forEach(x=>x.classList.toggle('on',+x.dataset.i===drow))}});
+$('#dt').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k==='a'&&+e.target.closest('tr').dataset.i===drafts.length-1){e.preventDefault();take(drafts[drafts.length-1],e.target);const p=drafts[drafts.length-1];drafts.push(blank({d:p.d,f:p.f,s:p.s,c:p.c}));drow=drafts.length-1;drawD();$(`#dt tr[data-i="${drow}"] [data-k="m"]`)?.focus()}});
+$('#dbox .dtool').onclick=e=>{const op=e.target.dataset.op;if(!op)return;const cur=drafts[drow]||drafts.at(-1);
+if(op==='add'){drafts.push(blank({d:cur?.d||today(),f:cur?.f||last()}));drow=drafts.length-1}
+else if(op==='ins'){drafts.splice(drow,0,blank({d:cur?.d||today(),f:cur?.f||last()}))}
+else if(op==='del'){const o=drafts.splice(drow,1)[0],at=drow;drawD();if(o&&filled(o))say('刪掉一列',()=>{drafts.splice(at,0,o);drawD()});return}
+else if(op==='dup'){const{pic,...c}=cur;drafts.splice(drow+1,0,JSON.parse(JSON.stringify(c)));drow++}
+drawD();$(`#dt tr[data-i="${drow}"] [data-k="m"]`)?.focus()};
 $('#sall').onclick=storeDrafts;$('#clr').onclick=()=>{const o=drafts;drafts=[];drawD();say('清掉了',()=>{drafts=o;drawD()})};
 
 // 日記帳

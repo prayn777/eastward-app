@@ -69,7 +69,9 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .t th.n{text-align:right}.t td{padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
 .t tbody tr.k{cursor:pointer}.t tbody tr.k:hover td{background:#f1f6fa}
 .t tfoot td{position:sticky;bottom:0;background:var(--head);font-weight:700;border-top:1px solid var(--line)}
-.t tr.gp td{background:#fafbfc;font-weight:600;color:#3b4650;padding-top:9px}
+.t tr.gp td{background:#e8eef3;color:var(--navy);font-size:14.5px;font-weight:700;padding:9px 12px;border-top:2px solid var(--navy);border-bottom:1px solid #c9d5de}.t tr.gp:first-child td{border-top:0}
+.t.fit{width:auto;min-width:560px;max-width:1080px}.t.fit td.n,.t.fit th.n{width:120px}.t.fit tbody tr:not(.gp):nth-child(even) td{background:#fafbfc}.card.fitc{width:max-content;max-width:100%}
+#chart{position:relative;padding:14px 16px 6px;border-bottom:1px solid var(--line)}#chart svg{display:block;width:100%;height:280px}#tip{position:absolute;pointer-events:none;background:#1f2933;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap;transform:translate(-50%,-110%)}#tip b{font-size:15px}
 .t td.nw{white-space:nowrap}.t td.w{min-width:220px}
 #msg{background:var(--warn);color:var(--warnk);border-radius:6px;padding:9px 14px;margin-bottom:14px}
 #toast{position:fixed;z-index:60;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2933;color:#fff;border-radius:6px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center}#toast button{background:none;border:0;color:#f3c35a;cursor:pointer;height:28px}
@@ -127,8 +129,8 @@ table.s{width:100%;border-collapse:collapse;font-size:14px}.s th{text-align:left
 <div class="card lst"><div id="el"></div><button class="btn link" id="enew" style="padding:10px 14px">＋ 新增員工</button></div>
 <div class="card"><div class="bar"><b id="en"></b><select id="py" aria-label="年度"></select><button class="btn sp" id="pleft"></button><button class="btn pri" id="pnew">新增一個月</button></div><div class="sc"><table class="t"><thead id="ph"></thead><tbody id="pb"></tbody><tfoot id="pfoot"></tfoot></table></div></div></div></section>
 
-<section id="tbl" hidden><div class="hd"><h2 id="tn"></h2><span class="mute" id="ts"></span></div><div class="card"><div class="bar"><input id="tq" type="search" placeholder="搜尋" style="width:260px"><button class="btn pri sp" id="ta">新增一筆</button></div>
-<div class="sc"><table class="t"><thead id="th"></thead><tbody id="tr"></tbody></table><p style="text-align:center"><button class="btn" id="tm" hidden>再顯示 300 筆</button></p></div></div></section>
+<section id="tbl" hidden><div class="hd"><h2 id="tn"></h2><span class="mute" id="ts"></span></div><div class="card" id="tcard"><div id="chart" hidden><svg id="sv" role="img" aria-label="帳上餘額曲線"></svg><div id="tip" hidden></div></div><div class="bar"><input id="tq" type="search" placeholder="搜尋" style="width:260px"><button class="btn pri sp" id="ta">新增一筆</button></div>
+<div class="sc"><table class="t" id="tt"><thead id="th"></thead><tbody id="tr"></tbody></table><p style="text-align:center"><button class="btn" id="tm" hidden>再顯示 300 筆</button></p></div></div></section>
 
 <style>.f{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line2)}.f button{height:26px;padding:0 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--bad)}</style>
 <section id="set" hidden><div class="hd"><h2>科目與設定</h2></div>
@@ -214,7 +216,7 @@ const years=()=>[...new Set([new Date().getFullYear(),...E.map(e=>+e.d.slice(0,4
 function projs(){const t={};for(const e of E)if(e.j&&sec(e.c)!=='np'){const x=t[e.j]??={r:0,c:0,d:''};if(INC.has(e.c)){x.r+=e.s*e.a;if(e.d>x.d)x.d=e.d}else x.c-=e.s*e.a}return Object.entries(t).sort((a,b)=>b[1].d.localeCompare(a[1].d)||b[1].r-a[1].r)}
 
 // 選單
-const tl=()=>Object.entries(tbls).filter(x=>x[1]?.cols).sort((a,b)=>a[1].o-b[1].o),trs=t=>Object.entries(t.rows||{}).filter(x=>x[1]).sort((a,b)=>a[1].o-b[1].o);
+const HIDE=new Set(['machine','deliver']);const tl=()=>Object.entries(tbls).filter(x=>x[1]?.cols&&!HIDE.has(x[0])).sort((a,b)=>a[1].o-b[1].o),trs=t=>Object.entries(t.rows||{}).filter(x=>x[1]).sort((a,b)=>a[1].o-b[1].o);
 function nav(){const q=E.filter(e=>e.q).length,B=(id,n,c)=>`<button data-t="${id}"${(id===tab||id==='tbl:'+tid&&tab==='tbl')?' aria-current="page"':''}>${n}${c?`<span>${c}</span>`:''}</button>`;
 $('#nav').innerHTML='<div class="g">記帳</div>'+B('add','記一筆',drafts.length||'')+B('book','日記帳',q?q+' 待確認':'')+'<div class="g">報表</div>'+B('report','損益表')+B('proj','專案收支')+B('fund','帳戶餘額')+'<div class="g">人事</div>'+B('pay','員工薪資')+'<div class="g">公司資料</div>'+tl().map(([k,t])=>B('tbl:'+k,esc(t.name))).join('')+'<div class="g">設定</div>'+B('set','科目與設定')}
 function head(){const b=bal();$('#kl').textContent=yr+' 年淨利';$('#kn').textContent=fmt(pl(yr+'-01',yr+'-12').net);$('#kb').textContent=fmt(b.bank+b.cash)}
@@ -358,15 +360,24 @@ $('#pnew').onclick=()=>{const v=pays[emp];if(!v)return;const ms=Object.keys(v.m|
 $('#enew').onclick=()=>dw.open('新增員工',`<div class="fg"><label class="w">名字<input id="nen"></label><label class="w">薪水記到哪個科目<select id="nea"><option>製-間接人工</option><option>薪資支出</option></select></label></div><p class="hint">師傅選「製-間接人工」，行政和繪圖選「薪資支出」。</p>`,'<button class="btn pri" data-emp>新增</button>','emp');
 
 // 資料表
-function tbl(){const t=tbls[tid];if(!t){go('add');return}$('#tn').textContent=t.name;const q=$('#tq').value.trim().toLowerCase(),C=t.cols;let R=trs(t);
+function tbl(){const t=tbls[tid];if(!t||HIDE.has(tid)){go('add');return}if(tid==='snap'&&!t.cols.some(c=>c[0]==='備註'))t.cols=[...t.cols,['備註','t']];const fit=!t.bal&&t.cols.length<7;$('#tt').classList.toggle('fit',fit);$('#tcard').classList.toggle('fitc',fit&&tid!=='snap');$('#chart').hidden=tid!=='snap';if(tid==='snap')requestAnimationFrame(chart);$('#tn').textContent=t.name;const q=$('#tq').value.trim().toLowerCase(),C=t.cols;let R=trs(t);
 const di=C.findIndex(c=>c[1]==='d'),ord=C.map((_,i)=>i);if(di>0){ord.splice(di,1);ord.unshift(di)}const gi=C.findIndex(c=>c[1]==='group');
 let s='';if(t.bal){let b=t.bal[2];for(const[,r]of R){b+=(+r.c[t.bal[0]]||0)-(+r.c[t.bal[1]]||0);r.b=b}s='目前餘額 '+fmt(b)}else if(t.sum)s='合計 '+fmt(R.reduce((n,x)=>n+(+x[1].c[1]||0),0));$('#ts').textContent=s;
 if(q)R=R.filter(x=>x[1].c.join(' ').toLowerCase().includes(q));if(t.rev)R.reverse();
 $('#th').innerHTML=`<tr>${ord.filter(i=>i!==gi).map(i=>`<th class="${C[i][1]==='n'?'n':''}">${esc(C[i][0])}</th>`).join('')}${t.bal?'<th class="n">餘額</th>':''}</tr>`;
 let g=null;const W=ord.filter(i=>i!==gi).length+(t.bal?1:0);
 $('#tr').innerHTML=R.slice(0,tn).map(([id,r])=>{const h=gi>=0&&r.c[gi]!==g?`<tr class="gp"><td colspan="${W}">${esc(g=r.c[gi])}</td></tr>`:'';
-return h+`<tr class="k" data-r="${esc(id)}">${ord.filter(i=>i!==gi).map(i=>{const v=r.c[i],k=C[i][1];return k==='n'?`<td class="n">${typeof v==='number'?fmt(v):esc(v)}</td>`:k==='copy'?`<td class="nw">${esc(v)}${v?` <button class="btn sm" data-cp="${esc(v)}">複製</button>`:''}</td>`:`<td${i===ord[0]?' class="nw"':String(v).length>24?' class="w"':''}>${esc(v)}</td>`}).join('')}${t.bal?`<td class="n mute">${fmt(r.b)}</td>`:''}</tr>`}).join('')||`<tr><td colspan="${W}" class="mute" style="padding:30px;text-align:center">沒有資料</td></tr>`;$('#tm').hidden=R.length<=tn}
-const openT=id=>{const t=tbls[tid],r=id?t.rows[id]:{c:t.cols.map(c=>c[1]==='d'?today().replace(/-0?/g,'/'):'')};cur={id,o:r.o,c:[...r.c]};dw.open(id?'修改':'新增一筆',`<div class="fg">${t.cols.map((c,i)=>`<label class="w">${esc(c[0])}<input data-c="${i}" value="${esc(cur.c[i]??'')}"></label>`).join('')}</div>`,`<button class="btn pri" data-ts>存檔</button>${id?'<button class="btn del" data-tdel style="margin-left:auto">刪除</button>':''}`,'row')};
+return h+`<tr class="k" data-r="${esc(id)}">${ord.filter(i=>i!==gi).map(i=>{const v=r.c[i],k=C[i][1];return k==='n'?`<td class="n">${typeof v==='number'?fmt(v):esc(v)}</td>`:(k==='copy'||/戶名/.test(C[i][0]))?`<td class="nw">${esc(v)}${v?` <button class="btn sm" data-cp="${esc(v)}">複製</button>`:''}</td>`:`<td class="${String(v??'').length>24?'w':'nw'}">${esc(v)}</td>`}).join('')}${t.bal?`<td class="n mute">${fmt(r.b)}</td>`:''}</tr>`}).join('')||`<tr><td colspan="${W}" class="mute" style="padding:30px;text-align:center">沒有資料</td></tr>`;$('#tm').hidden=R.length<=tn}
+const pd=s=>{const m=/(\d{4})\D(\d{1,2})\D(\d{1,2})/.exec(String(s));return m?new Date(+m[1],m[2]-1,+m[3]).getTime():NaN};
+function chart(){const t=tbls.snap,sv=$('#sv');if(!t||$('#chart').hidden)return;const ni=t.cols.findIndex(c=>c[0]==='備註');const P=trs(t).map(([,r])=>({x:pd(r.c[0]),y:+r.c[1],d:r.c[0],n:ni>=0?r.c[ni]:''})).filter(p=>isFinite(p.x)&&isFinite(p.y)).sort((a,b)=>a.x-b.x);
+const W=sv.clientWidth||900,H=280,L=78,R=16,T=14,B=30;if(P.length<2){sv.innerHTML='';return}const x0=P[0].x,x1=P.at(-1).x,ys=P.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys),pad=(hi-lo)*.12||1,y0=lo-pad,y1=hi+pad;
+const X=x=>L+(x-x0)/(x1-x0||1)*(W-L-R),Y=y=>T+(1-(y-y0)/(y1-y0))*(H-T-B);const tk=[...Array(5)].map((_,i)=>y0+(y1-y0)*i/4);
+const mo=[];{const d=new Date(x0);d.setDate(1);while(d.getTime()<=x1){if(d.getTime()>=x0)mo.push(d.getTime());d.setMonth(d.getMonth()+1)}}
+sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e9ed"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#6b7680">${fmt(v)}</text>`).join('')+mo.map(m=>{const d=new Date(m);return `<text x="${X(m)}" y="${H-8}" text-anchor="middle" font-size="12" fill="#6b7680">${d.getMonth()?d.getMonth()+1+' 月':d.getFullYear()+' 年'}</text>`}).join('')
++`<path d="${P.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join('')}" fill="none" stroke="#1a3445" stroke-width="2"/>`+P.map((p,i)=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.n?5:3.5}" fill="${p.n?'#c8922a':'#1a3445'}" stroke="#fff" stroke-width="1.5" data-i="${i}" style="cursor:pointer"/>`).join('');
+sv.onmousemove=e=>{const c=e.target.closest('circle'),tip=$('#tip');if(!c){tip.hidden=true;return}const p=P[+c.dataset.i],b=$('#chart').getBoundingClientRect(),s=sv.getBoundingClientRect();tip.innerHTML=`${esc(p.d)}<br><b>${fmt(p.y)}</b>${p.n?'<br>'+esc(p.n):''}`;tip.style.left=(s.left-b.left+(+c.getAttribute('cx'))*s.width/W)+'px';tip.style.top=(s.top-b.top+(+c.getAttribute('cy'))*s.height/H)+'px';tip.hidden=false};sv.onmouseleave=()=>$('#tip').hidden=true}
+const chartRO=new ResizeObserver(()=>chart());chartRO.observe($('#chart'));
+const openT=id=>{const t=tbls[tid];if(tid==='snap'&&!t.cols.some(c=>c[0]==='備註'))t.cols=[...t.cols,['備註','t']];const r=id?t.rows[id]:{c:t.cols.map(c=>c[1]==='d'?today().replace(/-0?/g,'/'):'')};cur={id,o:r.o,c:[...r.c]};dw.open(id?'修改':'新增一筆',`<div class="fg">${t.cols.map((c,i)=>`<label class="w">${esc(c[0])}<input data-c="${i}" value="${esc(cur.c[i]??'')}"></label>`).join('')}</div>`,`<button class="btn pri" data-ts>存檔</button>${id?'<button class="btn del" data-tdel style="margin-left:auto">刪除</button>':''}`,'row')};
 $('#tq').oninput=()=>{tn=300;tbl()};$('#tm').onclick=()=>{tn+=300;tbl()};$('#ta').onclick=()=>openT();
 $('#tr').onclick=async e=>{const b=e.target.closest('[data-cp]');if(b){try{await navigator.clipboard.writeText(b.dataset.cp);say('帳號複製好了')}catch{say('帳號：'+b.dataset.cp)}return}const r=e.target.closest('[data-r]');if(r)openT(r.dataset.r)};
 
@@ -410,7 +421,7 @@ else if('tdel'in d){const k=tid,t=tbls[k],id=cur.id,o=cur.o,c=t.rows[id].c;dw.cl
 else if('ts'in d){const k=tid,t=tbls[k];const c=t.cols.map((x,i)=>{const v=$(`#dwb [data-c="${i}"]`).value.trim(),n=v.replace(/[,$\s]/g,'');return x[1]==='n'&&n!==''&&isFinite(n)?+n:v});if(!c[0]){say(t.cols[0][0]+'沒填');return}
 const nb=[t.bal?.[0],t.bal?.[1]].filter(i=>i!=null).find(i=>c[i]!==''&&typeof c[i]!=='number');if(nb!=null){say(t.cols[nb][0]+'要填數字');return}
 let o=cur.o;if(o==null){const all=trs(t);o=Math.max(-1,...all.map(x=>x[1].o))+1;const gi=t.cols.findIndex(x=>x[1]==='group');if(gi>=0){const same=all.filter(x=>x[1].c[gi]===c[gi]);if(same.length)o=same.at(-1)[1].o+.001*(1+Math.random())}}
-dw.close();try{await merge('tbl/'+k,{rows:{[cur.id||nid()]:{o,c}}});say('存好了')}catch(x){fail(x)}}};
+dw.close();try{await merge('tbl/'+k,{cols:t.cols,rows:{[cur.id||nid()]:{o,c}}});say('存好了')}catch(x){fail(x)}}};
 
 async function start(st){drafts=st.drafts||[];tab=st.tab||'add';$('#say').value=st.say||'';show();drawD();
 const msg=t=>{$('#msg').hidden=!t;$('#msg').textContent=t||''};

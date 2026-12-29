@@ -110,13 +110,13 @@ table.rzt{table-layout:fixed;min-width:100%}table.rzt th:last-child{min-width:60
 <div class="row"><button class="btn" id="pick">選單據圖片</button><button class="btn pri" id="ask">幫我判讀</button><button class="btn" id="stop" hidden>停止</button><button class="btn link" id="own">空白一筆，自己填</button></div></div></div>
 </div>
 <div class="card" id="dbox" style="margin-top:16px"><div class="ct">自己填，或確認判讀結果<span class="sp mute" id="dsum"></span></div><div class="dtool"><button class="btn sm" data-op="add">增行</button><button class="btn sm" data-op="ins">插行</button><button class="btn sm" data-op="del">刪行</button><button class="btn sm" data-op="dup">行複製</button><span class="mute">先點一列再按插行、刪行或行複製。在最後一列的金額按 Enter 會自動增行。</span></div>
-<table class="t"><thead><tr><th style="width:140px">日期</th><th style="width:150px">廠商</th><th style="width:150px">客戶／專案（哪台車）</th><th>摘要（買了什麼）</th><th style="width:170px">科目</th><th style="width:110px">帳戶</th><th style="width:92px">收付／轉到</th><th style="width:110px" class="n">金額</th><th style="width:36px"></th></tr></thead><tbody id="dt"></tbody></table>
+<table class="t"><thead><tr><th style="width:140px">日期</th><th style="width:150px">廠商</th><th style="width:150px">客戶／專案</th><th>摘要</th><th style="width:170px">科目</th><th style="width:110px">帳戶</th><th style="width:92px">收付／轉到</th><th style="width:110px" class="n">金額</th><th style="width:36px"></th></tr></thead><tbody id="dt"></tbody></table>
 <div class="bar" style="border:0;border-top:1px solid var(--line)"><button class="btn pri" id="sall">存進帳本</button><button class="btn" id="clr">全部清空</button></div></div>
 </section>
 
 <section id="book" hidden><div class="hd"><h2>日記帳</h2><span class="mute" id="cnt"></span></div><div class="card">
 <div class="bar"><select id="fm" aria-label="期間"></select><select id="fc" aria-label="科目" style="width:200px"></select><select id="ff" aria-label="帳戶"></select><input id="fq" type="search" placeholder="搜尋客戶、廠商、摘要、金額" style="width:240px"><label class="row"><input type="checkbox" id="fl" style="height:auto"> 只看待確認</label><button class="btn sp" id="bnew">新增一筆</button></div>
-<div class="sc"><table class="t rzt" id="btab"><thead><tr><th>日期</th><th>科目</th><th>客戶／專案</th><th>廠商</th><th>摘要</th><th>帳戶</th><th class="n">收入</th><th class="n">支出</th><th></th></tr></thead><tbody id="bt"></tbody><tfoot id="bf"></tfoot></table>
+<div class="sc"><table class="t rzt" id="btab"><thead><tr><th>日期</th><th>科目</th><th>廠商</th><th>客戶／專案</th><th>摘要</th><th>帳戶</th><th class="n">收入</th><th class="n">支出</th><th></th></tr></thead><tbody id="bt"></tbody><tfoot id="bf"></tfoot></table>
 <p style="text-align:center"><button class="btn" id="more" hidden>再顯示 300 筆</button></p></div></div></section>
 
 <style>
@@ -374,7 +374,7 @@ function rowsNow(){const m=$('#fm').value,c=$('#fc').value,f=$('#ff').value,q=$(
 function book(){const v=$('#fm').value,c=$('#fc').value,f=$('#ff').value,ms=[...new Set(E.map(e=>e.d.slice(0,7)))].sort().reverse();
 $('#fm').innerHTML='<option value="">全部期間</option>'+years().map(y=>`<option value="${y}">${y} 全年</option>`).join('')+ms.map(m=>`<option value="${m}">${m.replace('-',' 年 ')} 月</option>`).join('');$('#fm').value=v;$('#fc').innerHTML=accSel(c,1);$('#ff').innerHTML=funSel(f,1);
 const r=rowsNow(),i=r.reduce((n,e)=>n+(e.s>0?e.a:0),0),o=r.reduce((n,e)=>n+(e.s<0?e.a:0),0);$('#cnt').textContent=`${r.length} 筆`;
-$('#bt').innerHTML=r.slice(0,bn).map(e=>`<tr class="k" data-id="${esc(e.id)}"><td class="nw n">${e.d.replace(/-/g,'/')}</td><td class="nw">${esc(e.c)}</td><td>${esc(e.j)}</td><td class="nw">${esc(cv(e.v||''))}</td><td class="w">${esc(e.m)}${e.p?.length?' <span class="mute">（附單據）</span>':''}</td><td class="nw">${F[e.f]||''}${e.g?' → '+F[e.g]:''}</td><td class="n in">${e.s>0?fmt(e.a):''}</td><td class="n">${e.s<=0?fmt(e.a):''}</td><td>${e.q?'<span class="tag">待確認</span>':''}</td></tr>`).join('')||'<tr><td colspan="9" class="mute" style="padding:30px;text-align:center">沒有符合的帳</td></tr>';
+$('#bt').innerHTML=r.slice(0,bn).map(e=>`<tr class="k" data-id="${esc(e.id)}"><td class="nw n">${e.d.replace(/-/g,'/')}</td><td class="nw">${esc(e.c)}</td><td class="nw">${esc(cv(e.v||''))}</td><td>${esc(e.j)}</td><td class="w">${esc(e.m)}${e.p?.length?' <span class="mute">（附單據）</span>':''}</td><td class="nw">${F[e.f]||''}${e.g?' → '+F[e.g]:''}</td><td class="n in">${e.s>0?fmt(e.a):''}</td><td class="n">${e.s<=0?fmt(e.a):''}</td><td>${e.q?'<span class="tag">待確認</span>':''}</td></tr>`).join('')||'<tr><td colspan="9" class="mute" style="padding:30px;text-align:center">沒有符合的帳</td></tr>';
 $('#bf').innerHTML=`<tr><td colspan="6">合計　<span class="mute" style="font-weight:400">收入減支出 ${fmt(i-o)}</span></td><td class="n in">${fmt(i)}</td><td class="n">${fmt(o)}</td><td></td></tr>`;$('#more').hidden=r.length<=bn}
 for(const s of['#fm','#fc','#ff','#fl'])$(s).onchange=()=>{bn=300;book()};$('#fq').oninput=()=>{bn=300;book()};$('#more').onclick=()=>{bn+=300;book()};
 const toBook=o=>{tab='book';book();$('#fc').value=o.c||'';$('#ff').value='';$('#fq').value=o.q||'';$('#fl').checked=!!o.f;$('#fm').value=o.m||'';bn=300;go('book')};
@@ -420,7 +420,7 @@ h.onpointerdown=e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e
 h.onpointermove=m=>{W[i]=Math.max(44,Math.round(w0+m.clientX-x0));th.style.width=W[i]+'px'};
 h.onpointerup=()=>{h.onpointermove=h.onpointerup=null;h.classList.remove('on');document.body.classList.remove('rzing');try{localStorage.setItem(key,JSON.stringify(W))}catch{}}};
 h.ondblclick=e=>{e.stopPropagation();delete W[i];apply();try{localStorage.setItem(key,JSON.stringify(W))}catch{}}})}
-rzTable($('#btab'),'bookw3',[110,150,150,130,380,100,110,110,0]);rzTable($('#ptab'),'projw3',[220,120,130,130,130,100,0]);rzTable($('#vtab'),'vendw3',[90,260,130,90,140,0]);
+rzTable($('#btab'),'bookw4',[110,150,130,150,380,100,110,110,0]);rzTable($('#ptab'),'projw3',[220,120,130,130,130,100,0]);rzTable($('#vtab'),'vendw3',[90,260,130,90,140,0]);
 $('#pq').oninput=proj;$('#p0').onchange=proj;$('#pt').onclick=e=>{const j=e.target.closest('tr')?.dataset.j;if(j)party('proj',j)};
 // ---- 廠商、專案名單 ----
 const VSUF=['不鏽鋼','五金行','五金','建材行','油漆行','鐵材','白鐵','壓克力','大圖輸出','鐵架帆布','帆布','烤漆廠','螺絲','水電材料','水電','鐵殼字','驗車','文化石','車業','電池','滑軌','磁磚','抽風機','變壓器','電子','燈箱','不銹鋼','鋼鐵','文具店','會計事務所','電腦割字','餐車俱樂部','板材','橡膠'];

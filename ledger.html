@@ -133,9 +133,9 @@ table.s{width:100%;border-collapse:collapse;font-size:14px}.s th{text-align:left
 <div id="rbody" style="padding:18px 0"></div></div></section>
 
 <section id="vend" hidden><div class="hd"><h2>廠商往來</h2><span class="mute">點一個廠商，看跟他的所有交易。舊帳沒有填廠商的，會用摘要裡的名字比對。</span></div>
-<div class="card"><div class="bar"><input id="vsq" type="search" placeholder="搜尋廠商或代號" style="width:240px"><label class="row"><input type="checkbox" id="v0" style="height:auto"> 也顯示沒有交易的</label></div><div class="sc"><table class="t rzt" id="vtab"><thead><tr><th style="width:90px">代號</th><th>廠商</th><th>最後交易</th><th class="n">筆數</th><th class="n">付款合計</th><th></th></tr></thead><tbody id="vt"></tbody><tfoot id="vf"></tfoot></table></div></div></section>
+<div class="card"><div class="bar"><input id="vsq" type="search" placeholder="搜尋廠商或代號" style="width:240px"><label class="row"><input type="checkbox" id="v0" style="height:auto"> 只看今年有交易的</label></div><div class="sc"><table class="t rzt" id="vtab"><thead><tr><th style="width:90px">代號</th><th>廠商</th><th>最後交易</th><th class="n">筆數</th><th class="n">付款合計</th><th></th></tr></thead><tbody id="vt"></tbody><tfoot id="vf"></tfoot></table></div></div></section>
 <section id="proj" hidden><div class="hd"><h2>專案收支</h2><span class="mute">材料與外包是記在這個客戶名下的成本，不含師傅薪水和庫存料。點一列可看明細。</span></div>
-<div class="card"><div class="bar"><input id="pq" type="search" placeholder="搜尋客戶" style="width:240px"></div><div class="sc"><table class="t rzt" id="ptab"><thead><tr><th>客戶／專案</th><th>最後收款</th><th class="n">收款</th><th class="n">材料與外包</th><th class="n">差額</th><th class="n">成本占比</th><th></th></tr></thead><tbody id="pt"></tbody><tfoot id="pf"></tfoot></table></div></div></section>
+<div class="card"><div class="bar"><input id="pq" type="search" placeholder="搜尋客戶" style="width:240px"><label class="row"><input type="checkbox" id="p0" style="height:auto"> 只看今年有交易的</label></div><div class="sc"><table class="t rzt" id="ptab"><thead><tr><th>客戶／專案</th><th>最後收款</th><th class="n">收款</th><th class="n">材料與外包</th><th class="n">差額</th><th class="n">成本占比</th><th></th></tr></thead><tbody id="pt"></tbody><tfoot id="pf"></tfoot></table></div></div></section>
 
 <section id="fund" hidden><div class="hd"><h2>帳戶餘額</h2><button class="btn" id="mv">帳戶互轉／繳信用卡</button></div>
 <div class="card"><table class="t"><thead><tr><th>帳戶</th><th class="n">帳上餘額</th><th style="width:200px">實際餘額（對帳用）</th><th class="n">差額</th><th style="width:150px"></th></tr></thead><tbody id="fs"></tbody></table></div>
@@ -255,7 +255,7 @@ const dup=e=>E.find(x=>x.id!==e.id&&x.c===e.c&&x.a===+e.a&&Math.abs(new Date(x.d
 let chain=Promise.resolve();
 const merge=(path,obj)=>chain=chain.catch(()=>{}).then(async()=>{const r=db.doc(path);try{await r.update(obj)}catch(x){if(x?.code!=='invalid_argument')throw x;const s=await r.get();if(s.exists)throw x;await r.set(obj)}});
 const put=(mo,e)=>merge('months/'+mo,{e});
-const clean=e=>({d:e.d,c:e.c,a:Math.round(+e.a),s:e.c==='資金移轉'?0:e.s,f:e.f,g:e.c==='資金移轉'?(e.g||'card'):'',j:(e.j||'').trim(),v:e.s<0?(e.v||'').trim():'',m:(e.m||'').trim(),q:e.q||'',p:e.p||[]});
+const clean=e=>({d:e.d,c:e.c,a:Math.round(+e.a),s:e.c==='資金移轉'?0:e.s,f:e.f,g:e.c==='資金移轉'?(e.g||'card'):'',j:(e.j||'').trim(),v:e.s<0?cv((e.v||'').trim()):'',m:(e.m||'').trim(),q:e.q||'',p:e.p||[]});
 // 同一天裡越晚新增的越上面：自己記的（n＋時間）排在匯入的（w／i＋順序號）上面
 const eseq=id=>{const m=/^[wi](\d+)$/.exec(id);if(m)return +m[1];if(id[0]==='n'){const v=parseInt(id.slice(1,9),36);if(v)return 1e13+v}return 0};
 const nid=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -374,7 +374,7 @@ function rowsNow(){const m=$('#fm').value,c=$('#fc').value,f=$('#ff').value,q=$(
 function book(){const v=$('#fm').value,c=$('#fc').value,f=$('#ff').value,ms=[...new Set(E.map(e=>e.d.slice(0,7)))].sort().reverse();
 $('#fm').innerHTML='<option value="">全部期間</option>'+years().map(y=>`<option value="${y}">${y} 全年</option>`).join('')+ms.map(m=>`<option value="${m}">${m.replace('-',' 年 ')} 月</option>`).join('');$('#fm').value=v;$('#fc').innerHTML=accSel(c,1);$('#ff').innerHTML=funSel(f,1);
 const r=rowsNow(),i=r.reduce((n,e)=>n+(e.s>0?e.a:0),0),o=r.reduce((n,e)=>n+(e.s<0?e.a:0),0);$('#cnt').textContent=`${r.length} 筆`;
-$('#bt').innerHTML=r.slice(0,bn).map(e=>`<tr class="k" data-id="${esc(e.id)}"><td class="nw n">${e.d.replace(/-/g,'/')}</td><td class="nw">${esc(e.c)}</td><td>${esc(e.j)}</td><td class="nw">${esc(e.v||'')}</td><td class="w">${esc(e.m)}${e.p?.length?' <span class="mute">（附單據）</span>':''}</td><td class="nw">${F[e.f]||''}${e.g?' → '+F[e.g]:''}</td><td class="n in">${e.s>0?fmt(e.a):''}</td><td class="n">${e.s<=0?fmt(e.a):''}</td><td>${e.q?'<span class="tag">待確認</span>':''}</td></tr>`).join('')||'<tr><td colspan="9" class="mute" style="padding:30px;text-align:center">沒有符合的帳</td></tr>';
+$('#bt').innerHTML=r.slice(0,bn).map(e=>`<tr class="k" data-id="${esc(e.id)}"><td class="nw n">${e.d.replace(/-/g,'/')}</td><td class="nw">${esc(e.c)}</td><td>${esc(e.j)}</td><td class="nw">${esc(cv(e.v||''))}</td><td class="w">${esc(e.m)}${e.p?.length?' <span class="mute">（附單據）</span>':''}</td><td class="nw">${F[e.f]||''}${e.g?' → '+F[e.g]:''}</td><td class="n in">${e.s>0?fmt(e.a):''}</td><td class="n">${e.s<=0?fmt(e.a):''}</td><td>${e.q?'<span class="tag">待確認</span>':''}</td></tr>`).join('')||'<tr><td colspan="9" class="mute" style="padding:30px;text-align:center">沒有符合的帳</td></tr>';
 $('#bf').innerHTML=`<tr><td colspan="6">合計　<span class="mute" style="font-weight:400">收入減支出 ${fmt(i-o)}</span></td><td class="n in">${fmt(i)}</td><td class="n">${fmt(o)}</td><td></td></tr>`;$('#more').hidden=r.length<=bn}
 for(const s of['#fm','#fc','#ff','#fl'])$(s).onchange=()=>{bn=300;book()};$('#fq').oninput=()=>{bn=300;book()};$('#more').onclick=()=>{bn+=300;book()};
 const toBook=o=>{tab='book';book();$('#fc').value=o.c||'';$('#ff').value='';$('#fq').value=o.q||'';$('#fl').checked=!!o.f;$('#fm').value=o.m||'';bn=300;go('book')};
@@ -409,9 +409,9 @@ $('#rv').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){rv=v;re
 $('#rbody').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c)toBook({c,m:rr[0]===rr[1]?yr+'-'+rr[0]:String(yr)})};
 
 // 專案、帳戶
-function proj(){const q=$('#pq').value.trim().toLowerCase(),r=projs().filter(([n])=>!q||n.toLowerCase().includes(q)),T2=r.reduce((t,[,x])=>(t.r+=x.r,t.c+=x.c,t),{r:0,c:0});
-$('#pt').innerHTML=r.map(([n,x])=>`<tr class="k" data-j="${esc(n)}"><td>${esc(n)}</td><td class="nw mute">${x.d?x.d.replace(/-/g,'/'):''}</td><td class="n">${fmt(x.r)}</td><td class="n">${fmt(x.c)}</td><td class="n${x.r-x.c<0?' neg':''}">${fmt(x.r-x.c)}</td><td class="n mute">${x.r>0?Math.round(x.c/x.r*100)+'%':''}</td><td></td></tr>`).join('');
-$('#pf').innerHTML=`<tr><td>合計 ${r.length} 個</td><td></td><td class="n">${fmt(T2.r)}</td><td class="n">${fmt(T2.c)}</td><td class="n">${fmt(T2.r-T2.c)}</td><td class="n">${T2.r?Math.round(T2.c/T2.r*100)+'%':''}</td><td></td></tr>`}
+function proj(){const q=$('#pq').value.trim().toLowerCase(),only=$('#p0').checked,base=projs(),have=base.map(([n])=>n),extra=only?[]:Object.entries(PROJ).filter(([,n])=>typeof n==='string'&&n&&!have.some(j=>j===n||(n.length>1&&j.length>1&&(n.includes(j)||j.includes(n))))).sort((a,b)=>b[0].localeCompare(a[0])).map(([,n])=>[n,{r:0,c:0,d:'',none:1}]),r=[...base,...extra].filter(([n])=>!q||n.toLowerCase().includes(q)),T2=r.reduce((t,[,x])=>(t.r+=x.r,t.c+=x.c,t),{r:0,c:0});
+$('#pt').innerHTML=r.map(([n,x])=>x.none?`<tr class="k" data-j="${esc(n)}"><td>${esc(n)}</td><td class="mute" colspan="5">今年沒有交易</td><td></td></tr>`:`<tr class="k" data-j="${esc(n)}"><td>${esc(n)}</td><td class="nw mute">${x.d?x.d.replace(/-/g,'/'):''}</td><td class="n">${fmt(x.r)}</td><td class="n">${fmt(x.c)}</td><td class="n${x.r-x.c<0?' neg':''}">${fmt(x.r-x.c)}</td><td class="n mute">${x.r>0?Math.round(x.c/x.r*100)+'%':''}</td><td></td></tr>`).join('');
+$('#pf').innerHTML=`<tr><td>合計 ${r.length} 個 <span class="mute" style="font-weight:400">（今年有交易 ${r.filter(([,x])=>!x.none).length}）</span></td><td></td><td class="n">${fmt(T2.r)}</td><td class="n">${fmt(T2.c)}</td><td class="n">${fmt(T2.r-T2.c)}</td><td class="n">${T2.r?Math.round(T2.c/T2.r*100)+'%':''}</td><td></td></tr>`}
 // 可以拖拉欄寬的表格（像 Excel）：拖哪條線只改那條線左邊那一欄，最後一欄是空白補位，雙擊恢復
 function rzTable(tb,key,def){const ths=[...tb.tHead.rows[0].cells];let W={};try{W=JSON.parse(localStorage.getItem(key))||{}}catch{}
 const apply=()=>{const cw=($('main')?.clientWidth||1200)-120,sum=def.reduce((s,x)=>s+x,0),k=Math.min(1,cw/sum);ths.forEach((th,i)=>{const w=i===ths.length-1?0:(W[i]??Math.round(def[i]*k));th.style.width=w?w+'px':''})};apply();
@@ -421,18 +421,20 @@ h.onpointermove=m=>{W[i]=Math.max(44,Math.round(w0+m.clientX-x0));th.style.width
 h.onpointerup=()=>{h.onpointermove=h.onpointerup=null;h.classList.remove('on');document.body.classList.remove('rzing');try{localStorage.setItem(key,JSON.stringify(W))}catch{}}};
 h.ondblclick=e=>{e.stopPropagation();delete W[i];apply();try{localStorage.setItem(key,JSON.stringify(W))}catch{}}})}
 rzTable($('#btab'),'bookw3',[110,150,150,130,380,100,110,110,0]);rzTable($('#ptab'),'projw3',[220,120,130,130,130,100,0]);rzTable($('#vtab'),'vendw3',[90,260,130,90,140,0]);
-$('#pq').oninput=proj;$('#pt').onclick=e=>{const j=e.target.closest('tr')?.dataset.j;if(j)party('proj',j)};
+$('#pq').oninput=proj;$('#p0').onchange=proj;$('#pt').onclick=e=>{const j=e.target.closest('tr')?.dataset.j;if(j)party('proj',j)};
 // ---- 廠商、專案名單 ----
-const VSUF=['五金行','五金','建材行','油漆行','鐵材','白鐵','壓克力','大圖輸出','鐵架帆布','帆布','烤漆廠','螺絲','水電材料','水電','鐵殼字','驗車','文化石','車業','電池','滑軌','磁磚','抽風機','變壓器','電子','燈箱','不銹鋼','鋼鐵','文具店','會計事務所','電腦割字','餐車俱樂部','板材','橡膠'];
-const VAL={'冠瑋侑昇五金行':['侑昇'],'中興保全':['保全'],'山腳路房東江元清':['廠租','房租'],'台水電':['電費','水費'],'衛福部':['健保費'],'加油站':['加油'],'快又美電腦割字':['電腦割字']};
-function vnames(){const m=new Map();for(const[k,n]of Object.entries(VEND))if(n&&typeof n==='string'&&!m.has(n))m.set(n,k);for(const r of Object.values(tbls.vendor?.rows||{})){const n=String(r?.c?.[0]||'').trim();if(n&&!m.has(n))m.set(n,'')}for(const e of E)if(e.v&&!m.has(e.v))m.set(e.v,'');return m}
+const VSUF=['不鏽鋼','五金行','五金','建材行','油漆行','鐵材','白鐵','壓克力','大圖輸出','鐵架帆布','帆布','烤漆廠','螺絲','水電材料','水電','鐵殼字','驗車','文化石','車業','電池','滑軌','磁磚','抽風機','變壓器','電子','燈箱','不銹鋼','鋼鐵','文具店','會計事務所','電腦割字','餐車俱樂部','板材','橡膠'];
+const VAL={'冠瑋侑昇五金行':['侑昇'],'中興保全':['保全'],'山腳路房東江元清':['廠租','房租'],'台水電':['電費','水費'],'衛福部':['健保費'],'加油站':['加油'],'快又美電腦割字':['電腦割字'],'政泰不鏽鋼':['政泰'],'佳欣白鐵':['佳欣']};
+// 同一家廠商的不同寫法，統一成一個名字（正泰鋼鐵是另一家，不合併）
+const VCANON={'佳欣鐵材':'佳欣白鐵','政泰白鐵':'政泰不鏽鋼','政泰不銹鋼':'政泰不鏽鋼'};const cv=n=>VCANON[n]||n;
+function vnames(){const m=new Map(),put=(n,k)=>{n=cv(n);if(!m.has(n)||(!m.get(n)&&k))m.set(n,k)};for(const[k,n]of Object.entries(VEND))if(n&&typeof n==='string')put(n,k);for(const r of Object.values(tbls.vendor?.rows||{})){const n=String(r?.c?.[0]||'').trim();if(n)put(n,'')}for(const e of E)if(e.v)put(e.v,'');return m}
 function pnames(){const m=new Map(),last={};for(const e of E)if(e.j&&(!last[e.j]||e.d>last[e.j]))last[e.j]=e.d;for(const[k,n]of Object.entries(PROJ))if(n&&typeof n==='string'&&!m.has(n))m.set(n,k);for(const j in last)if(!m.has(j)&&![...m.keys()].some(n=>n.length>1&&j.length>1&&(n.includes(j)||j.includes(n))))m.set(j,'');return{m,last}}
 const vkeys=n=>{const k=new Set([n]);for(const s of VSUF)if(n.endsWith(s)&&n.length-s.length>=2)k.add(n.slice(0,-s.length));for(const a of VAL[n]||[])k.add(a);return[...k]};
-const vmatch=n=>{const ks=vkeys(n);return e=>e.v?e.v===n:(e.s<0&&!!e.m&&ks.some(k=>e.m.includes(k)))};
+const vmatch=n=>{const ks=vkeys(n);return e=>e.v?cv(e.v)===n:(e.s<0&&!!e.m&&ks.some(k=>e.m.includes(k)))};
 const pmatch=n=>e=>!!e.j&&(e.j===n||(n.length>1&&e.j.length>1&&(n.includes(e.j)||e.j.includes(n))));
-function vend(){const q=$('#vsq').value.trim().toLowerCase(),all=$('#v0').checked,rows=[...vnames()].map(([n,k])=>{const L=E.filter(vmatch(n));return{n,k,c:L.length,t:L.reduce((s,e)=>s+(e.s<0?e.a:-e.a),0),d:L.reduce((d,e)=>e.d>d?e.d:d,'')}}).filter(r=>(all||r.c)&&(!q||r.n.toLowerCase().includes(q)||r.k.toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||a.k.localeCompare(b.k));
+function vend(){const q=$('#vsq').value.trim().toLowerCase(),all=!$('#v0').checked,rows=[...vnames()].map(([n,k])=>{const L=E.filter(vmatch(n));return{n,k,c:L.length,t:L.reduce((s,e)=>s+(e.s<0?e.a:-e.a),0),d:L.reduce((d,e)=>e.d>d?e.d:d,'')}}).filter(r=>(all||r.c)&&(!q||r.n.toLowerCase().includes(q)||r.k.toLowerCase().includes(q))).sort((a,b)=>(b.c?1:0)-(a.c?1:0)||b.d.localeCompare(a.d)||(a.k||'~').localeCompare(b.k||'~'));
 $('#vt').innerHTML=rows.map(r=>`<tr class="k" data-v="${esc(r.n)}"><td class="mute">${esc(r.k)}</td><td>${esc(r.n)}</td><td class="nw mute">${r.d.replace(/-/g,'/')}</td><td class="n">${r.c||''}</td><td class="n">${r.c?fmt(r.t):''}</td><td></td></tr>`).join('')||'<tr><td colspan="6" class="mute" style="padding:30px;text-align:center">'+(vnames().size?'沒有符合的廠商':'還沒有廠商名單。到「科目與設定」按「載入 2026 資料」，選「廠商與專案名單」檔。')+'</td></tr>';
-$('#vf').innerHTML=`<tr><td colspan="3">合計 ${rows.length} 家</td><td class="n">${rows.reduce((s,r)=>s+r.c,0)}</td><td class="n">${fmt(rows.reduce((s,r)=>s+r.t,0))}</td><td></td></tr>`}
+$('#vf').innerHTML=`<tr><td colspan="3">合計 ${rows.length} 家　<span class="mute" style="font-weight:400">今年有交易 ${rows.filter(r=>r.c).length} 家</span></td><td class="n">${rows.reduce((s,r)=>s+r.c,0)}</td><td class="n">${fmt(rows.reduce((s,r)=>s+r.t,0))}</td><td></td></tr>`}
 $('#vsq').oninput=vend;$('#v0').onchange=vend;$('#vt').onclick=e=>{const v=e.target.closest('tr')?.dataset.v;if(v)party('vend',v)};
 let pvL=[];
 function party(kind,n){const L=E.filter(kind==='vend'?vmatch(n):pmatch(n));pvL=L;const tin=L.reduce((s,e)=>s+(e.s>0?e.a:0),0),tout=L.reduce((s,e)=>s+(e.s<0?e.a:0),0),code=kind==='vend'?vnames().get(n):'';

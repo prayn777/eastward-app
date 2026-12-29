@@ -546,7 +546,7 @@ $('#enew').onclick=()=>dw.open('新增員工',`<div class="fg"><label class="w">
 
 // 資料表
 // 表格的顯示順序與隱藏欄位（只改畫面，不動資料）
-const TV={ctbc:{order:['日期','專案','事由','收入','支出'],hide:['備註']},qyctbc:{order:['日期','專案','事由','收入','支出'],hide:['備註']}};
+const TV={ctbc:{order:['日期','專案','事由','收入','支出'],hide:['備註']},qyctbc:{order:['日期','專案','事由','收入','支出'],hide:['備註']},qyfirst:{order:['日期','事由','收入','支出'],hide:['專案']}};
 const tvOrd=(id,C,ord)=>{const v=TV[id];if(!v)return ord;const o=ord.filter(i=>!v.hide.includes(C[i][0]));return[...v.order.map(n=>o.find(i=>C[i][0]===n)).filter(i=>i!=null),...o.filter(i=>!v.order.includes(C[i][0]))]};
 function tbl(){const t=tbls[tid];if(!t&&!Object.keys(tbls).length)return;if(!t||HIDE.has(tid)){go('add');return}if(tid==='snap'&&!t.cols.some(c=>c[0]==='備註'))t.cols=[...t.cols,['備註','t']];const fit=false;$('#tt').classList.toggle('fit',fit);$('#tcard').classList.toggle('fitc',fit&&tid!=='snap');$('#chart').hidden=tid!=='snap';if(tid==='snap')requestAnimationFrame(chart);$('#tn').textContent=t.name;const q=$('#tq').value.trim().toLowerCase(),C=t.cols;let R=trs(t);
 const di=C.findIndex(c=>c[1]==='d');let ord=C.map((_,i)=>i);if(di>0){ord.splice(di,1);ord.unshift(di)}ord=tvOrd(tid,C,ord);const gi=C.findIndex(c=>c[1]==='group');

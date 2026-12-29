@@ -98,6 +98,8 @@ input.c,select.c{width:100%;height:30px;border-color:transparent;background:tran
 input.cb{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%236b7680' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center;padding-right:22px}input.cb.gs{background-color:#fff7dd}
 #dt input:disabled{background:#f4f5f7;color:#a0a8af}
 #dw.wide{width:880px}.pv .k td{cursor:pointer}.pv td{font-size:13px}.pvh{display:flex;gap:18px;margin:0 0 12px;font-size:13px;color:var(--mute)}.pvh b{color:var(--ink);font-size:16px;margin-left:4px;font-variant-numeric:tabular-nums}
+table.rzt{table-layout:fixed}table.rzt td{overflow:hidden;text-overflow:ellipsis}table.rzt td.w{min-width:0;white-space:normal;word-break:break-all}
+.rz{position:absolute;top:7px;bottom:7px;right:-4px;width:9px;cursor:col-resize;z-index:3;touch-action:none}.rz::after{content:'';position:absolute;left:4px;top:0;bottom:0;border-left:1px dashed #aab4bd}.rz:hover::after,.rz.on::after{border-left:2px solid var(--navy);left:3px}body.rzing{cursor:col-resize;user-select:none}
 .dtool{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--head)}.dtool .mute{font-size:12.5px;margin-left:8px}#dt tr.on td{background:#eef4f9}#dt td{padding:3px 4px}#dt tr.nt td{padding:0 10px 8px;font-size:12.5px;color:var(--mute);border-bottom:1px solid var(--line)}#dt tr.nt b{color:var(--warnk);font-weight:500}
 #welcome{padding:16px 18px;display:flex;align-items:center;gap:16px;margin-bottom:16px;border-color:#c8922a;background:#fffaf0}#welcome p{margin:0 auto 0 0}
 </style>
@@ -114,7 +116,7 @@ input.cb{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
 
 <section id="book" hidden><div class="hd"><h2>日記帳</h2><span class="mute" id="cnt"></span></div><div class="card">
 <div class="bar"><select id="fm" aria-label="期間"></select><select id="fc" aria-label="科目" style="width:200px"></select><select id="ff" aria-label="帳戶"></select><input id="fq" type="search" placeholder="搜尋客戶、廠商、摘要、金額" style="width:240px"><label class="row"><input type="checkbox" id="fl" style="height:auto"> 只看待確認</label><button class="btn sp" id="bnew">新增一筆</button></div>
-<div class="sc"><table class="t"><thead><tr><th>日期</th><th>科目</th><th>客戶／專案</th><th>廠商</th><th>摘要</th><th>帳戶</th><th class="n">收入</th><th class="n">支出</th><th></th></tr></thead><tbody id="bt"></tbody><tfoot id="bf"></tfoot></table>
+<div class="sc"><table class="t rzt" id="btab"><thead><tr><th>日期</th><th>科目</th><th>客戶／專案</th><th>廠商</th><th>摘要</th><th>帳戶</th><th class="n">收入</th><th class="n">支出</th><th></th></tr></thead><tbody id="bt"></tbody><tfoot id="bf"></tfoot></table>
 <p style="text-align:center"><button class="btn" id="more" hidden>再顯示 300 筆</button></p></div></div></section>
 
 <style>
@@ -254,6 +256,8 @@ let chain=Promise.resolve();
 const merge=(path,obj)=>chain=chain.catch(()=>{}).then(async()=>{const r=db.doc(path);try{await r.update(obj)}catch(x){if(x?.code!=='invalid_argument')throw x;const s=await r.get();if(s.exists)throw x;await r.set(obj)}});
 const put=(mo,e)=>merge('months/'+mo,{e});
 const clean=e=>({d:e.d,c:e.c,a:Math.round(+e.a),s:e.c==='資金移轉'?0:e.s,f:e.f,g:e.c==='資金移轉'?(e.g||'card'):'',j:(e.j||'').trim(),v:e.s<0?(e.v||'').trim():'',m:(e.m||'').trim(),q:e.q||'',p:e.p||[]});
+// 同一天裡越晚新增的越上面：自己記的（n＋時間）排在匯入的（w／i＋順序號）上面
+const eseq=id=>{const m=/^[wi](\d+)$/.exec(id);if(m)return +m[1];if(id[0]==='n'){const v=parseInt(id.slice(1,9),36);if(v)return 1e13+v}return 0};
 const nid=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fail=x=>say(x?.code==='quota_exceeded'?'空間滿了，沒存到。':'沒有存成功，請再試一次。');
 async function saveAll(list){const by={};for(const[id,e]of list)(by[e.d.slice(0,7)]??={})[id]=e;for(const m in by)await put(m,by[m])}
@@ -344,7 +348,7 @@ async function shrink(f){const u=URL.createObjectURL(f);try{const im=new Image;i
 async function storeDrafts(){drafts=drafts.filter(filled);if(!drafts.length){drawD();say('還沒有填任何一筆');return}const i=drafts.findIndex(bad);if(i>=0){drawD();say(`第 ${i+1} 筆${bad(drafts[i])}`);return}
 const btn=$('#sall');btn.disabled=true;const list=drafts;let lost=false;const done=new Map;
 try{for(const e of list){const ids=[];for(const p of e.pic||[]){if(!done.has(p)){let id=null;try{id=assets?(await assets.upload(p.b)).id:null}catch{}done.set(p,id);if(!id)lost=true}if(done.get(p))ids.push(done.get(p))}e.p=ids}
-const rows=list.map(e=>[nid(),clean(e)]);await saveAll(rows);try{localStorage.setItem('fund',list[0].f)}catch{}
+const t0=Date.now(),rows=list.map((e,i)=>['n'+(t0+i).toString(36)+Math.random().toString(36).slice(2,6),clean(e)]);await saveAll(rows);try{localStorage.setItem('fund',list[0].f)}catch{}
 drafts=[];drawD();$('#aim').textContent='';show();say(`存好 ${rows.length} 筆${lost?'，但單據圖片沒存到':''}`,async()=>{for(const[id,e]of rows)await put(e.d.slice(0,7),{[id]:null})})}catch(x){fail(x)}btn.disabled=false}
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){if(pics.length>=mx){$('#aim').textContent=`一次最多 ${mx} 張。`;break}try{pics.push(await shrink(f))}catch{$('#aim').textContent='這個檔案打不開，請用圖片檔。'}}drawP()};
@@ -408,6 +412,15 @@ $('#rbody').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c)toB
 function proj(){const q=$('#pq').value.trim().toLowerCase(),r=projs().filter(([n])=>!q||n.toLowerCase().includes(q)),T2=r.reduce((t,[,x])=>(t.r+=x.r,t.c+=x.c,t),{r:0,c:0});
 $('#pt').innerHTML=r.map(([n,x])=>`<tr class="k" data-j="${esc(n)}"><td>${esc(n)}</td><td class="nw mute">${x.d?x.d.replace(/-/g,'/'):''}</td><td class="n">${fmt(x.r)}</td><td class="n">${fmt(x.c)}</td><td class="n${x.r-x.c<0?' neg':''}">${fmt(x.r-x.c)}</td><td class="n mute">${x.r>0?Math.round(x.c/x.r*100)+'%':''}</td></tr>`).join('');
 $('#pf').innerHTML=`<tr><td>合計 ${r.length} 個</td><td></td><td class="n">${fmt(T2.r)}</td><td class="n">${fmt(T2.c)}</td><td class="n">${fmt(T2.r-T2.c)}</td><td class="n">${T2.r?Math.round(T2.c/T2.r*100)+'%':''}</td></tr>`}
+// 可以拖拉欄寬的表格：拖虛線調整，雙擊恢復
+function rzTable(tb,key,def){const ths=[...tb.tHead.rows[0].cells];let W={};try{W=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const apply=()=>ths.forEach((th,i)=>{const w=W[i]??def[i];th.style.width=w?w+'px':''});apply();
+ths.forEach((th,i)=>{if(i===ths.length-1||!def[i])return;const h=document.createElement('span');h.className='rz';h.title='拖拉調整欄寬，雙擊恢復';th.append(h);
+h.onpointerdown=e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);h.classList.add('on');document.body.classList.add('rzing');const x0=e.clientX,w0=th.getBoundingClientRect().width;
+h.onpointermove=m=>{W[i]=Math.max(56,Math.round(w0+m.clientX-x0));th.style.width=W[i]+'px'};
+h.onpointerup=()=>{h.onpointermove=h.onpointerup=null;h.classList.remove('on');document.body.classList.remove('rzing');try{localStorage.setItem(key,JSON.stringify(W))}catch{}}};
+h.ondblclick=e=>{e.stopPropagation();delete W[i];apply();try{localStorage.setItem(key,JSON.stringify(W))}catch{}}})}
+rzTable($('#btab'),'bookw',[110,150,140,120,0,100,110,110,80]);
 $('#pq').oninput=proj;$('#pt').onclick=e=>{const j=e.target.closest('tr')?.dataset.j;if(j)party('proj',j)};
 // ---- 廠商、專案名單 ----
 const VSUF=['五金行','五金','建材行','油漆行','鐵材','白鐵','壓克力','大圖輸出','鐵架帆布','帆布','烤漆廠','螺絲','水電材料','水電','鐵殼字','驗車','文化石','車業','電池','滑軌','磁磚','抽風機','變壓器','電子','燈箱','不銹鋼','鋼鐵','文具店','會計事務所','電腦割字','餐車俱樂部','板材','橡膠'];
@@ -560,7 +573,7 @@ db=await claude0('db');if(!db){msg(window.STAND?window.STAND.why||'連不到資�
 const tm=setTimeout(()=>msg('帳本還沒讀到，請檢查網路。'),10000);
 db.collection('config').onSnapshot(s=>{AC=[...BASE];for(const d of s.docs){const x=d.data();if(d.id==='open'){OP={...(x||{})};continue}if(d.id==='vend'){VEND={...(x||{})};continue}if(d.id==='proj'){PROJ={...(x||{})};continue}if(x?.name&&SEC[x.sec]&&!AC.some(a=>a[0]===x.name))AC.push([String(x.name),x.sec,'自己新增的科目','',d.id])}if(ready)show()},()=>{});
 for(const[c,f]of[['pay',x=>pays=x],['tbl',x=>tbls=x]])db.collection(c).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;f(Object.fromEntries(s.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))])));if(ready)show()},()=>{});
-db.collection('months').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;E=[];for(const d of s.docs){const m=d.data()?.e||{};for(const id in m)if(m[id]&&m[id].d)E.push({id,...m[id]})}E.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.id<b.id?1:-1);
+db.collection('months').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;E=[];for(const d of s.docs){const m=d.data()?.e||{};for(const id in m)if(m[id]&&m[id].d)E.push({id,...m[id]})}E.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:eseq(b.id)-eseq(a.id));
 if(!ready&&E.length&&!E.some(e=>e.d.startsWith(yr)))yr=years().find(y=>E.some(e=>e.d.startsWith(y)))||yr;ready=true;if(!s.metadata.fromCache){clearTimeout(tm);msg('')}show()},()=>{clearTimeout(tm);msg('帳本連線中斷，請重新整理。')})}
 const claude0=async n=>{try{return await window.claude?.use(n)??null}catch{return null}};
 async function sampleInit(){sample=await claude0('sample');if(!sample){$('#ask').hidden=true;$('#aim').textContent='這裡不能用 AI 判讀，請自己填。';return}const l=await sample.limits().catch(()=>null);if(l?.images)mx=Math.min(l.images.maxCount,6);else $('#pick').hidden=true}
